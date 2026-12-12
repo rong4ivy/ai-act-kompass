@@ -22,3 +22,27 @@ def fetch(dest: Path = DATA / "raw") -> None:
 @app.callback()
 def main() -> None:
     """AI Act Kompass."""
+
+
+@app.command()
+def build(
+    raw: Path = DATA / "raw",
+    corpus_dir: Path = DATA / "corpus",
+    index_dir: Path = DATA / "index",
+    corpus_only: bool = typer.Option(False, "--corpus-only"),
+) -> None:
+    """Parse the raw act into the corpus (and build the search indexes)."""
+    from kompass.corpus import Corpus
+
+    corpus = Corpus.build(raw)
+    corpus.save(corpus_dir)
+    edges = {lang: sum(len(corpus.get(i, lang).refs) for i in corpus.ids) for lang in ("en", "de")}
+    typer.echo(f"corpus: {len(corpus.ids)} units per language, edges en={edges['en']} "
+               f"de={edges['de']} -> {corpus_dir}")
+    if corpus_only:
+        return
+    _build_indexes(corpus, index_dir)
+
+
+def _build_indexes(corpus, index_dir: Path) -> None:
+    raise typer.Exit("index building arrives in a later task")

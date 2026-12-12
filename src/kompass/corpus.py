@@ -1,0 +1,118 @@
+"""The bilingual corpus: units keyed by (id, lang), cross-reference edges, persistence."""
+
+import json
+from pathlib import Path
+
+from kompass.models import Unit
+from kompass.parse import parse_act
+from kompass.refs import extract_refs
+
+LANGS = ("en", "de")
+RECITAL_LABEL = {"en": "Recital", "de": "Erwägungsgrund"}
+
+
+class Corpus:
+    def __init__(self, units: dict[tuple[str, str], Unit], ids: list[str]):
+        self.units = units
+        self.ids = ids
+        self._id_set = set(ids)
+        self._children: dict[str, list[str]] = {}
+        for uid in ids:
+            parent = units[(uid, "en")].parent_id
+            if parent:
+                self._children.setdefault(parent, []).append(uid)
+
+    # --- construction -------------------------------------------------------------------
+    @classmethod
+    def from_units(cls, by_lang: dict[str, list[Unit]], with_refs: bool = True) -> "Corpus":
+        ids = [u.id for u in by_lang["en"]]
+        for lang, units in by_lang.items():
+            if [u.id for u in units] != ids:
+                raise ValueError(f"unit IDs of {lang!r} do not match 'en'")
+        corpus = cls({(u.id, u.lang): u for us in by_lang.values() for u in us}, ids)
+        if with_refs:
+            corpus._link()
+        return corpus
+
+    @classmethod
+    def build(cls, raw_dir: Path) -> "Corpus":
+        return cls.from_units(
+            {lang: parse_act((raw_dir / f"aiact_{lang}.xhtml").read_bytes(), lang)
+             for lang in LANGS})
+
+    def _link(self) -> None:
+        for (uid, lang), unit in list(self.units.items()):
+            article = int(uid.split("-")[1]) if uid.startswith("art-") else None
+            refs: list[str] = []
+            for cand in extract_refs(unit.text, lang, article):
+                rid = self.resolve(cand)
+                if rid and rid != uid and rid not in refs:
+                    refs.append(rid)
+            self.units[(uid, lang)] = unit.model_copy(update={"refs": refs})
+
+    # --- lookup ---------------------------------------------------------------------------
+    def get(self, uid: str, lang: str) -> Unit:
+        return self.units[(uid, lang)]
+
+    def exists(self, uid: str) -> bool:
+        return uid in self._id_set
+
+    def children(self, uid: str, lang: str) -> list[Unit]:
+        return [self.get(c, lang) for c in self._children.get(uid, [])]
+
+    def resolve(self, candidate: str) -> str | None:
+        """Trim trailing segments until an existing ID is found (art-6-1-z -> art-6-1)."""
+        parts = candidate.split("-")
+        while len(parts) >= 2:
+            uid = "-".join(parts)
+            if uid in self._id_set:
+                return uid
+            parts.pop()
+        return None
+
+    def indexable_ids(self) -> list[str]:
+        """Units that go into the search indexes: everything except containers with children
+        (an article made of paragraphs, an annex made of points)."""
+        return [
+            uid for uid in self.ids
+            if not (self.units[(uid, "en")].kind in ("article", "annex") and uid in self._children)
+        ]
+
+    def top(self, uid: str) -> Unit:
+        unit = self.get(uid, "en")
+        while unit.parent_id:
+            unit = self.get(unit.parent_id, "en")
+        return unit
+
+    def breadcrumb(self, uid: str, lang: str) -> str:
+        top = self.get(self.top(uid).id, lang)
+        if top.kind == "recital":
+            return f"{RECITAL_LABEL[lang]} {top.id.split('-')[1]}"
+        return f"{top.label} {top.title}".strip()
+
+    def index_text(self, uid: str, lang: str) -> str:
+        """Breadcrumb + the own text of intermediate ancestors + the unit's own text."""
+        unit = self.get(uid, lang)
+        chain: list[str] = []
+        parent = unit.parent_id
+        while parent and self.get(parent, lang).parent_id:
+            chain.insert(0, self.get(parent, lang).text)
+            parent = self.get(parent, lang).parent_id
+        parts = [self.breadcrumb(uid, lang), *chain, unit.text]
+        return " ".join(p for p in parts if p)
+
+    # --- persistence ------------------------------------------------------------------------
+    def save(self, out_dir: Path) -> None:
+        out_dir.mkdir(parents=True, exist_ok=True)
+        for lang in LANGS:
+            with (out_dir / f"units.{lang}.jsonl").open("w", encoding="utf-8") as f:
+                for uid in self.ids:
+                    f.write(self.get(uid, lang).model_dump_json() + "\n")
+
+    @classmethod
+    def load(cls, in_dir: Path) -> "Corpus":
+        by_lang = {}
+        for lang in LANGS:
+            with (in_dir / f"units.{lang}.jsonl").open(encoding="utf-8") as f:
+                by_lang[lang] = [Unit(**json.loads(line)) for line in f]
+        return cls.from_units(by_lang, with_refs=False)
