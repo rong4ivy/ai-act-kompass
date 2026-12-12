@@ -22,3 +22,11 @@ class Unit(BaseModel):
     parent_id: str | None = None
     refs: list[str] = []
     version: str = "oj-2024"
+
+
+class Hit(BaseModel):
+    """A retrieved unit. `via="ref"` marks units added by cross-reference expansion."""
+
+    id: str
+    score: float
+    via: Literal["search", "ref"] = "search"

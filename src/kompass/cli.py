@@ -45,4 +45,8 @@ def build(
 
 
 def _build_indexes(corpus, index_dir: Path) -> None:
-    raise typer.Exit("index building arrives in a later task")
+    from kompass.dense import E5Embedder
+    from kompass.retrieve import build_indexes
+
+    build_indexes(corpus, index_dir, E5Embedder())
+    typer.echo(f"indexes -> {index_dir}")
