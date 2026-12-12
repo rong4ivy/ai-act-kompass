@@ -50,6 +50,7 @@ class MistralLLM:
             raise LLMError(type(e).__name__) from None
         if not isinstance(data, dict):
             raise LLMError("reply is not a JSON object")
-        usage = {"prompt_tokens": resp.usage.prompt_tokens,
-                 "completion_tokens": resp.usage.completion_tokens}
+        u = getattr(resp, "usage", None)
+        usage = {"prompt_tokens": getattr(u, "prompt_tokens", 0) or 0,
+                 "completion_tokens": getattr(u, "completion_tokens", 0) or 0}
         return data, usage

@@ -9,7 +9,7 @@ from typing import Literal
 
 import httpx
 
-CELLAR_URL = "http://publications.europa.eu/resource/celex/32024R1689"
+CELLAR_URL = "https://publications.europa.eu/resource/celex/32024R1689"
 LANG_HEADER = {"en": "eng", "de": "deu"}
 
 

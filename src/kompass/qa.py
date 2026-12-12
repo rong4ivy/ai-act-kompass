@@ -37,10 +37,15 @@ Return only a JSON object: {"answer": string, "citations": [unit-id, ...], "unsu
 LANG_RULE = {"de": "Answer in German (Deutsch).", "en": "Answer in English."}
 
 
+def _data(text: str) -> str:
+    """Neutralise angle brackets so data cannot open or close our delimiter tags."""
+    return text.replace("<", "‹").replace(">", "›")
+
+
 def build_prompt(question: str, ids: list[str], corpus: Corpus, lang: str) -> tuple[str, str]:
     sources = "\n".join(
-        f'<source id="{uid}">{corpus.index_text(uid, lang)}</source>' for uid in ids)
-    return SYSTEM + LANG_RULE[lang], f"{sources}\n\n<question>{question}</question>"
+        f'<source id="{uid}">{_data(corpus.index_text(uid, lang))}</source>' for uid in ids)
+    return SYSTEM + LANG_RULE[lang], f"{sources}\n\n<question>{_data(question)}</question>"
 
 
 def answer(question: str, retriever, corpus: Corpus, llm: LLM, lang: str | None = None,

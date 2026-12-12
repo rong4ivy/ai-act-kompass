@@ -30,3 +30,7 @@ def test_fetch_rejects_non_xhtml(tmp_path):
 
     with pytest.raises(ValueError):
         fetch_act("en", tmp_path, client=_client(handler))
+
+
+def test_cellar_url_uses_https():
+    assert CELLAR_URL.startswith("https://")
