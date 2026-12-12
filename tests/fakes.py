@@ -23,3 +23,29 @@ class FakeEmbedder:
 
     def embed_passages(self, texts):
         return np.stack([self._one(t) for t in texts])
+
+
+class FakeLLM:
+    """Returns a scripted reply (or raises it, if it is an exception); records calls."""
+
+    def __init__(self, reply):
+        self.reply = reply
+        self.calls: list[tuple[str, str]] = []
+
+    def complete_json(self, system, user):
+        self.calls.append((system, user))
+        if isinstance(self.reply, Exception):
+            raise self.reply
+        return self.reply, {"prompt_tokens": 100, "completion_tokens": 20}
+
+
+class FakeRetriever:
+    def __init__(self, ids):
+        self.ids = ids
+        self.calls = []
+
+    def search(self, query, lang, k=8):
+        from kompass.models import Hit
+
+        self.calls.append((query, lang, k))
+        return [Hit(id=i, score=1.0) for i in self.ids]

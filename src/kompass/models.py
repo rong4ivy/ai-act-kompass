@@ -30,3 +30,12 @@ class Hit(BaseModel):
     id: str
     score: float
     via: Literal["search", "ref"] = "search"
+
+
+class Answer(BaseModel):
+    question_lang: str
+    text: str
+    citations: list[str]
+    abstained: bool
+    retrieved: list[str]
+    error: str | None = None
