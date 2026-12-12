@@ -71,12 +71,10 @@ class Corpus:
         return None
 
     def indexable_ids(self) -> list[str]:
-        """Units that go into the search indexes: everything except containers with children
-        (an article made of paragraphs, an annex made of points)."""
-        return [
-            uid for uid in self.ids
-            if not (self.units[(uid, "en")].kind in ("article", "annex") and uid in self._children)
-        ]
+        """Units that go into the search indexes: every unit with own text. Headings-only
+        containers (an article made of paragraphs) have none; intros such as Art. 113's
+        "It shall apply from 2 August 2026" do, and must be searchable."""
+        return [uid for uid in self.ids if self.units[(uid, "en")].text]
 
     def top(self, uid: str) -> Unit:
         unit = self.get(uid, "en")

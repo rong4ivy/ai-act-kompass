@@ -32,9 +32,11 @@ def test_index_text(corpus):
     assert t.endswith(corpus.get("art-6-1-a", "en").text)
 
 
-def test_indexable_ids_exclude_containers(corpus):
+def test_indexable_ids_are_units_with_own_text(corpus):
     ids = corpus.indexable_ids()
-    assert "art-6" not in ids and "annex-iii" not in ids
+    assert "art-6" not in ids  # no own text: it is only a heading over paragraphs
+    assert "annex-iii" in ids  # its intro sentence carries meaning
+    assert "art-3" in ids
     assert "art-4" in ids  # article without children is indexable
     assert "art-6-1" in ids and "recital-1" in ids
 

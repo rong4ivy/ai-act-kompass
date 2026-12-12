@@ -16,7 +16,7 @@ def test_exact_text_ranks_first(idx, fixture_corpus):
     assert score == pytest.approx(1.0, abs=1e-5)
 
 
-def test_keys_cover_both_languages_and_skip_containers(idx, fixture_corpus):
+def test_keys_cover_both_languages_and_skip_empty_containers(idx, fixture_corpus):
     langs = {lang for _, lang in idx.keys}
     assert langs == {"en", "de"}
     assert len(idx.keys) == 2 * len(fixture_corpus.indexable_ids())

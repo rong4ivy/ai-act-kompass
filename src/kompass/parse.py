@@ -161,7 +161,8 @@ def _article(b: _Builder, div: HtmlElement, n: int) -> None:
             pid = f"{aid}-{pnum}"
             pidx = len(b.units)
             b.add(pid, "paragraph", f"{pnum}.", "", aid)
-            text = re.sub(rf"^{pnum}\.\s*", "", b.content(p, pid, pid, "point"))
+            # EN numbers paragraphs "1. …", DE "(1) …"
+            text = re.sub(rf"^\(?{pnum}[.)]\s*", "", b.content(p, pid, pid, "point"))
             b.units[pidx] = b.units[pidx].model_copy(update={"text": text})
         own = ""
     else:

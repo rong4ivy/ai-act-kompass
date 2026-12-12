@@ -25,6 +25,11 @@ def test_paragraph_text_excludes_children(units_en):
     assert "narrow procedural task" not in t
 
 
+def test_paragraph_number_stripped_in_both_languages(units_en, units_de):
+    assert by_id(units_en)["art-6-3"].text.startswith("By derogation")
+    assert by_id(units_de)["art-6-3"].text.startswith("Abweichend von Absatz 2")
+
+
 def test_definitions_as_points(units_en):
     u = by_id(units_en)
     assert u["art-3-pt-1"].text.startswith("‘AI system’ means")

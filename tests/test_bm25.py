@@ -18,9 +18,9 @@ def test_de_query_stemmed(idx):
     assert "annex-iii-1-c" in ids
 
 
-def test_containers_never_returned(idx):
+def test_empty_containers_never_returned(idx):
     ids = [i for i, _ in idx["en"].search("classification rules high-risk AI systems", k=50)]
-    assert "art-6" not in ids and "annex-iii" not in ids
+    assert "art-6" not in ids
 
 
 def test_sorted_desc(idx):
