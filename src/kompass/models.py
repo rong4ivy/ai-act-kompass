@@ -1,0 +1,24 @@
+"""Data models shared across the pipeline."""
+
+from typing import Literal
+
+from pydantic import BaseModel
+
+Kind = Literal["recital", "article", "paragraph", "point", "annex", "annex_point"]
+
+
+class Unit(BaseModel):
+    """One addressable piece of the act, in one language.
+
+    `text` is the unit's own text only; children are separate units linked by `parent_id`.
+    """
+
+    id: str
+    lang: str
+    kind: Kind
+    label: str
+    title: str = ""
+    text: str
+    parent_id: str | None = None
+    refs: list[str] = []
+    version: str = "oj-2024"

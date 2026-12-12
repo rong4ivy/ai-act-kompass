@@ -1,0 +1,19 @@
+from pathlib import Path
+
+import pytest
+
+from kompass.parse import parse_act
+
+ROOT = Path(__file__).resolve().parents[1]
+FIX = ROOT / "tests" / "fixtures"
+RAW = ROOT / "data" / "raw"
+
+
+@pytest.fixture(scope="session")
+def units_en():
+    return parse_act((FIX / "en_excerpt.xhtml").read_bytes(), "en")
+
+
+@pytest.fixture(scope="session")
+def units_de():
+    return parse_act((FIX / "de_excerpt.xhtml").read_bytes(), "de")
