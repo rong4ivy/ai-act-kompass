@@ -17,3 +17,10 @@ def units_en():
 @pytest.fixture(scope="session")
 def units_de():
     return parse_act((FIX / "de_excerpt.xhtml").read_bytes(), "de")
+
+
+@pytest.fixture(scope="session")
+def fixture_corpus(units_en, units_de):
+    from kompass.corpus import Corpus
+
+    return Corpus.from_units({"en": units_en, "de": units_de})
