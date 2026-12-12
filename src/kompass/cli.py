@@ -19,6 +19,66 @@ def fetch(dest: Path = DATA / "raw") -> None:
         typer.echo(f"{lang}: {path} ({path.stat().st_size:,} bytes)")
 
 
+EURLEX = "https://eur-lex.europa.eu/eli/reg/2024/1689/oj"
+
+
+def _load(rerank: bool):
+    """(retriever, corpus) from the built data; patched in tests."""
+    from kompass.retrieve import load_retriever
+
+    retriever = load_retriever(DATA / "corpus", DATA / "index", rerank=rerank)
+    return retriever, retriever.corpus
+
+
+def _llm():
+    from kompass.llm import MistralLLM
+
+    return MistralLLM()
+
+
+@app.command()
+def ask(
+    question: str,
+    lang: str | None = typer.Option(None, "--lang", help="de or en (default: detected)"),
+    rerank: bool = typer.Option(True, "--rerank/--no-rerank"),
+    k: int = typer.Option(8, "--k"),
+) -> None:
+    """Answer a question about the AI Act, with citations."""
+    import os
+
+    from kompass.qa import answer
+
+    retriever, corpus = _load(rerank)
+    try:
+        result = answer(question, retriever, corpus, _llm(), lang=lang, k=k)
+    except ValueError as e:
+        typer.echo(str(e), err=True)
+        raise typer.Exit(2) from None
+    typer.echo(result.text)
+    if result.citations:
+        typer.echo("")
+        for uid in result.citations:
+            unit = corpus.get(uid, result.question_lang)
+            label = corpus.breadcrumb(uid, result.question_lang)
+            typer.echo(f"{uid} — {label}: {unit.text[:120]}")
+        typer.echo(f"Source: {EURLEX}")
+    if result.error and not os.environ.get("MISTRAL_API_KEY"):
+        typer.echo("\nSet MISTRAL_API_KEY to enable answers (see .env.example).")
+
+
+@app.command("eval-seed")
+def eval_seed(
+    path: Path = Path("eval/seed_qa.jsonl"),
+    rerank: bool = typer.Option(True, "--rerank/--no-rerank"),
+) -> None:
+    """Retrieval smoke test on the seed questions: recall@8 and MRR."""
+    from kompass.seed_eval import load_items, seed_metrics
+
+    retriever, _ = _load(rerank)
+    m = seed_metrics(load_items(path), retriever)
+    typer.echo(f"n={m['n']}  recall@8={m['recall@8']:.3f}  mrr={m['mrr']:.3f}")
+
+
 @app.callback()
 def main() -> None:
     """AI Act Kompass."""

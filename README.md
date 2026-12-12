@@ -1,3 +1,59 @@
 # AI Act Kompass
 
-A German-first, bilingual (DE/EN) assistant for the EU AI Act (Regulation (EU) 2024/1689) that answers with paragraph-level citations. Work in progress.
+A German-first, bilingual (DE/EN) assistant for the **EU AI Act** (Regulation (EU) 2024/1689).
+It answers questions with **paragraph-level citations** (e.g. `art-50-4` = Art. 50(4)) and refuses to
+answer when the act does not support an answer.
+
+> Status: work in progress, Plan 1 of 5 (corpus, retrieval, cited Q&A on the command line).
+> A web service, a risk-classification workflow, Digital Omnibus versioning and a full published
+> evaluation follow.
+
+## How it works
+
+1. **Corpus:** the official EN and DE text from the Publications Office of the EU, parsed into
+   about 1,450 units per language (recitals, articles, paragraphs, points, annex points), each with
+   a stable, language-independent ID, so EN and DE align one-to-one.
+2. **Cross-references:** "Article 6(2)", "Anhang III Nummer 4 Buchstabe a" and similar are turned
+   into edges between units. References to other acts are ignored.
+3. **Hybrid retrieval:** BM25 per language (Snowball stemming), plus local multilingual
+   embeddings (`intfloat/multilingual-e5-small`) over both languages, fused with reciprocal rank
+   fusion, optionally reranked (`BAAI/bge-reranker-v2-m3`), then expanded one hop along
+   cross-references.
+4. **Cited answers:** Mistral (EU endpoint) returns JSON with an answer and cited unit IDs. Every
+   citation is checked: it must exist and must have been retrieved. Anything else is removed. If no
+   valid citation remains, the assistant abstains.
+
+## Quickstart
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+kompass fetch            # download EN + DE from the Publications Office (Cellar)
+kompass build            # corpus (data/corpus) + search indexes (data/index)
+export MISTRAL_API_KEY=...   # your own key; never commit it
+kompass ask "Muss ein Chatbot offenlegen, dass er eine KI ist?"
+kompass eval-seed        # retrieval smoke test, no API key needed
+pytest                   # unit tests (add -m slow to run the real embedding model)
+```
+
+## Privacy
+
+The content of questions is never stored. Logs carry metadata only: latency, token counts,
+retrieved and cited unit IDs. Mistral, an EU provider, is the LLM. Embeddings run locally. The
+LLM sits behind an interface, so a self-hosted model can replace it later.
+
+## Evaluation
+
+See [`eval/README.md`](eval/README.md). At this stage there is only a 12-question seed set with
+draft labels. The numbers there are a smoke test, not a quality claim.
+
+## Source and disclaimer
+
+The text of Regulation (EU) 2024/1689 is © European Union, https://eur-lex.europa.eu/, reused with
+attribution (Commission Decision 2011/833/EU). Only the Official Journal text is authentic.
+
+**This tool provides information, not legal advice.** You are interacting with an AI system.
+
+## Licence
+
+Code: MIT. Evaluation data: CC BY 4.0.

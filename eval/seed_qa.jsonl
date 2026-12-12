@@ -1,0 +1,12 @@
+{"q": "Was ist ein KI-System im Sinne der Verordnung?", "lang": "de", "gold": ["art-3-pt-1"]}
+{"q": "What does AI literacy require from providers and deployers?", "lang": "en", "gold": ["art-4"]}
+{"q": "Is emotion recognition in the workplace prohibited?", "lang": "en", "gold": ["art-5-1-f"]}
+{"q": "Wann gilt ein KI-System als hochriskant?", "lang": "de", "gold": ["art-6-1", "art-6-2"]}
+{"q": "When is an AI system listed in Annex III not considered high-risk?", "lang": "en", "gold": ["art-6-3"]}
+{"q": "Muss ein Chatbot offenlegen, dass Nutzer mit einer KI sprechen?", "lang": "de", "gold": ["art-50-1"]}
+{"q": "Must AI-generated synthetic content be marked as artificially generated?", "lang": "en", "gold": ["art-50-2"]}
+{"q": "Welche Pflichten gelten für Deepfakes?", "lang": "de", "gold": ["art-50-4"]}
+{"q": "Is an AI system that screens job applications high-risk?", "lang": "en", "gold": ["annex-iii-4-a"]}
+{"q": "Wie hoch sind die Geldbußen bei verbotenen KI-Praktiken?", "lang": "de", "gold": ["art-99-3"]}
+{"q": "From when does the AI Act apply?", "lang": "en", "gold": ["art-113"]}
+{"q": "Gilt die Verordnung für KI, die nur für die wissenschaftliche Forschung entwickelt wird?", "lang": "de", "gold": ["art-2-6"]}
