@@ -49,3 +49,23 @@ class FakeRetriever:
 
         self.calls.append((query, lang, k))
         return [Hit(id=i, score=1.0) for i in self.ids]
+
+
+class RoutingLLM:
+    """Picks the scripted reply by the `TASK: <name>` line at the start of the system prompt.
+    A reply may be an exception (raised). Records (task, system, user) per call."""
+
+    def __init__(self, replies: dict):
+        self.replies = replies
+        self.calls: list[tuple[str, str, str]] = []
+
+    def complete_json(self, system, user):
+        task = system.split("\n", 1)[0].removeprefix("TASK: ").strip()
+        self.calls.append((task, system, user))
+        reply = self.replies[task]
+        if isinstance(reply, Exception):
+            raise reply
+        return reply, {"prompt_tokens": 50, "completion_tokens": 10}
+
+    def tasks(self):
+        return [t for t, _, _ in self.calls]
