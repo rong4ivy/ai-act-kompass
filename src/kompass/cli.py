@@ -224,6 +224,14 @@ def build(
     _build_indexes(corpus, index_dir)
 
 
+@app.command()
+def index(corpus_dir: Path = DATA / "corpus", index_dir: Path = DATA / "index") -> None:
+    """Build the search indexes from an existing corpus (no raw download needed)."""
+    from kompass.corpus import Corpus
+
+    _build_indexes(Corpus.load(corpus_dir), index_dir)
+
+
 def _build_indexes(corpus, index_dir: Path) -> None:
     from kompass.dense import E5Embedder
     from kompass.retrieve import build_indexes

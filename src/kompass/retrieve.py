@@ -1,5 +1,6 @@
 """Hybrid retrieval: BM25 (EN + DE) and dense, fused by RRF, reranked, then expanded by refs."""
 
+import re
 from typing import Protocol
 
 from kompass.corpus import Corpus
@@ -10,6 +11,13 @@ RERANK_TOP = 30   # fused candidates passed to the reranker
 MAX_REFS = 6      # units added by one-hop cross-reference expansion
 SIBLING_TOP = 3   # top search hits whose sibling units (same parent) are added
 MAX_SIBLINGS = 6  # units added by sibling expansion
+# Questions about timing always see the provisions on application dates (Art. 113, Art. 111):
+# their wording ("shall apply from") rarely matches how people ask.
+DATE_QUERY = re.compile(
+    r"\b(ab wann|bis wann|wann gilt|wann gelten|wann muss|frist|fristen|stichtag|geltungsbeginn|"
+    r"from when|until when|when do|when does|when will|deadline|deadlines|apply from|"
+    r"transition period|übergangsfrist)\w*", re.IGNORECASE)
+DATE_UNITS = ("art-113", "art-111")
 
 
 class Reranker(Protocol):
@@ -43,6 +51,18 @@ class Retriever:
         self.dense = dense
         self.reranker = reranker
 
+    def _subtree(self, uid: str) -> list[str]:
+        """`uid` and all its descendants with text, in document order (empty if unknown)."""
+        if not self.corpus.exists(uid):
+            return []
+        out, stack = [], [uid]
+        while stack:
+            cur = stack.pop(0)
+            if self.corpus.get(cur, "en").text:
+                out.append(cur)
+            stack[:0] = [c.id for c in self.corpus.children(cur, "en")]
+        return out
+
     def search(self, query: str, lang: str, k: int = 8) -> list[Hit]:
         rankings = [[uid for uid, _ in idx.search(query, CANDIDATES)]
                     for idx in self.bm25.values()]
@@ -60,6 +80,12 @@ class Retriever:
         hits = [Hit(id=uid, score=score) for uid, score in fused[:k]]
 
         seen = {h.id for h in hits}
+        if DATE_QUERY.search(query):
+            for top in DATE_UNITS:
+                for uid in self._subtree(top):
+                    if uid not in seen:
+                        hits.append(Hit(id=uid, score=0.0, via="rule"))
+                        seen.add(uid)
         # Sibling expansion: a hit on one paragraph pulls in the rest of its article (e.g.
         # Art. 50(4) -> Art. 50(1)), whose wording may not match the query.
         added = 0

@@ -1,0 +1,28 @@
+# Run on the server from this directory:  docker compose up -d --build
+# Put MISTRAL_API_KEY=... (and optional KOMPASS_* limits) in deploy/.env (chmod 600, never commit).
+services:
+  kompass:
+    build: ..
+    restart: unless-stopped
+    env_file: [.env]
+    environment:
+      KOMPASS_TRUST_PROXY: "1"        # client IPs come from Caddy's X-Forwarded-For
+      KOMPASS_SPEND_FILE: /app/var/spend.json
+    volumes:
+      - kompass-var:/app/var          # spend counter survives restarts and rebuilds
+    expose: ["8000"]
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [kompass]
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data              # TLS certificates
+      - caddy-config:/config
+
+volumes:
+  kompass-var:
+  caddy-data:
+  caddy-config:
