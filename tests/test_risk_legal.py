@@ -118,3 +118,11 @@ def test_all_ids_exist(real):
                     assert real.exists(c), c
                 for d in dates(category, ["art-50-1"], f, lang):
                     assert all(real.exists(c) for c in d["citations"])
+
+
+def test_unclear_transparency_never_yields_minimal():
+    checks = {"scope": CheckResult(check="scope", verdict="in_scope"),
+              "prohibited": CheckResult(check="prohibited", verdict="not_prohibited"),
+              "high_risk": CheckResult(check="high_risk", verdict="not_high_risk"),
+              "transparency": CheckResult(check="transparency", verdict="unclear")}
+    assert category_of(checks) == "unclear"

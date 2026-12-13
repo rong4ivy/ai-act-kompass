@@ -56,6 +56,8 @@ def category_of(checks: dict[str, CheckResult]) -> str:
         return "unclear"
     if v("transparency") == "applicable":
         return "transparency"
+    if v("transparency") == "unclear":
+        return "unclear"  # never an uncited "minimal risk"
     return "minimal"
 
 
