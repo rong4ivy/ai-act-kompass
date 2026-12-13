@@ -39,3 +39,22 @@ def test_ask_rejects_long_input(monkeypatch, fixture_corpus):
     res = runner.invoke(cli.app, ["ask", "x" * 2001, "--lang", "en"])
     assert res.exit_code == 2
     assert "at most 2000 characters" in res.output
+
+
+def test_classify_command(monkeypatch, fixture_corpus):
+    from tests.fakes import RoutingLLM
+    from tests.test_api import RISK_REPLIES
+
+    monkeypatch.setattr(cli, "_load", lambda rerank: (FakeRetriever(["art-6-2"]), fixture_corpus))
+    monkeypatch.setattr(cli, "_llm", lambda: RoutingLLM(RISK_REPLIES))
+    r = CliRunner().invoke(cli.app, ["classify", "A chatbot answers customers.", "--lang", "en"])
+    assert r.exit_code == 0, r.output
+    assert "Transparency obligations" in r.output
+    assert "Art. 50(1)" in r.output and "Digital Omnibus" in r.output
+
+
+def test_classify_command_rejects_empty(monkeypatch, fixture_corpus):
+    monkeypatch.setattr(cli, "_load", lambda rerank: (FakeRetriever([]), fixture_corpus))
+    monkeypatch.setattr(cli, "_llm", lambda: None)
+    r = CliRunner().invoke(cli.app, ["classify", "  ", "--lang", "en"])
+    assert r.exit_code == 2

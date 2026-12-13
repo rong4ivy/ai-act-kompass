@@ -4,10 +4,9 @@ A German-first, bilingual (DE/EN) assistant for the **EU AI Act** (Regulation (E
 It answers questions with **paragraph-level citations** (e.g. `art-50-4` = Art. 50(4)) and refuses to
 answer when the act does not support an answer.
 
-> Status: work in progress. Plan 1 (corpus, retrieval, cited Q&A) and Plan 2 (web service and
-> bilingual page with a citation side panel) of 5 are done.
-> A web service, a risk-classification workflow, Digital Omnibus versioning and a full published
-> evaluation follow.
+> Status: work in progress. Plans 1–3 of 5 are done: corpus, retrieval and cited Q&A; the web
+> service and bilingual page; and the risk check. Digital Omnibus versioning, deployment and a
+> full published evaluation follow.
 
 ## How it works
 
@@ -23,6 +22,13 @@ answer when the act does not support an answer.
 4. **Cited answers:** Mistral (EU endpoint) returns JSON with an answer and cited unit IDs. Every
    citation is checked: it must exist and must have been retrieved. Anything else is removed. If no
    valid citation remains, the assistant abstains.
+5. **Risk check:** a LangGraph workflow. It extracts structured facts from a description of an AI
+   system and asks up to three follow-up questions once if facts that matter are missing. Then it
+   runs four cited checks in the order of the act: scope (Art. 2), prohibited practices (Art. 5),
+   high-risk (Art. 6, Annex III) and transparency (Art. 50). Each check sees the relevant
+   provisions plus retrieved context; a verdict whose citations were not shown to the model
+   becomes "unclear". The category, the obligations by role and the application dates come from
+   deterministic tables in code (`risk/legal.py`), not from the model.
 
 ## Quickstart
 
@@ -31,10 +37,12 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 kompass fetch            # download EN + DE from the Publications Office (Cellar)
 kompass build            # corpus (data/corpus) + search indexes (data/index)
-export MISTRAL_API_KEY=...   # your own key; never commit it
+export MISTRAL_API_KEY=...   # or put it in a git-ignored .env; never commit it
 kompass ask "Muss ein Chatbot offenlegen, dass er eine KI ist?"
+kompass classify "Wir entwickeln eine Software, die Bewerbungen bewertet."   # risk check
 kompass serve            # web page at http://127.0.0.1:8000 (?lang=de|en, ?unit=art-50-4)
 kompass eval-seed        # retrieval smoke test, no API key needed
+kompass eval-risk-seed   # risk-check accuracy on 8 seed scenarios (needs the key)
 pytest                   # Python tests (add -m slow to run the real embedding model)
 npm test                 # JS tests for the page logic (Node ≥ 20, no dependencies)
 ```
@@ -44,6 +52,8 @@ npm test                 # JS tests for the page logic (Node ≥ 20, no dependen
 - `POST /ask` streams server-sent events: the progress stages, then one final, already validated
   answer. Raw model tokens are never streamed, so a citation that validation would remove is never
   shown.
+- `POST /classify` streams the risk check: stages, then either follow-up questions or the final
+  report (category, each check with reasoning and citations, obligations, dates, assumptions).
 - `GET /unit/{id}` returns the source in DE and EN with EUR-Lex links.
 - The page loads no third-party resources and sets no cookies. A strict Content-Security-Policy is
   in place, and all model text is rendered as text, never as HTML. Quoted legal text is marked
@@ -58,7 +68,7 @@ LLM sits behind an interface, so a self-hosted model can replace it later.
 ## Evaluation
 
 See [`eval/README.md`](eval/README.md). At this stage there is only a 12-question seed set with
-draft labels. The numbers there are a smoke test, not a quality claim.
+draft labels, plus 8 risk scenarios. The numbers there are a smoke test, not a quality claim.
 
 ## Source and disclaimer
 
