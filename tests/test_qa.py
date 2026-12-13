@@ -146,3 +146,9 @@ def test_prepare():
     assert prepare("  Wann gilt Artikel 50?  ", None) == ("Wann gilt Artikel 50?", "de")
     with pytest.raises(ValueError, match="at most 2000"):
         prepare("x" * 2001, "en")
+
+
+def test_prompt_forbids_concluding_absence_of_obligation():
+    from kompass.qa import SYSTEM
+
+    assert "Never conclude that an obligation does not exist" in SYSTEM

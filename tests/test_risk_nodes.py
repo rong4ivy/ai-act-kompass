@@ -152,3 +152,9 @@ def test_extract_asks_missing_labels_in_user_language(fixture_corpus):
     d = deps(fixture_corpus, {"extract": {}})
     extract(state(lang="en"), d)
     assert "labels in English" in d.llm.calls[0][1]
+
+
+def test_followup_asks_facts_not_legal_conclusions(fixture_corpus):
+    d = deps(fixture_corpus, {"followup": {"questions": ["a?"]}})
+    followup(state(facts=Facts(missing=["x"])), d)
+    assert "Ask only about facts" in d.llm.calls[0][1]

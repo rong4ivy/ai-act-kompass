@@ -88,6 +88,8 @@ def followup(state: dict, deps: Deps) -> dict:
     system = (f"TASK: followup\nWrite at most {MAX_QUESTIONS} short, plain questions in "
               f"{LANG_NAME[state['lang']]} that ask the user for these missing facts about their "
               f"AI system: {json.dumps(facts.missing, ensure_ascii=False)}.\n"
+              "Ask only about facts of the system and its use, never about its legal "
+              "classification (e.g. not 'Is it high-risk?'): that is our job.\n"
               f'Return only JSON: {{"questions": [string, ...]}}.\n{DATA_RULE}\n')
     data, usage = deps.llm.complete_json(system, user_data(state))
     qs = data.get("questions") if isinstance(data, dict) else None

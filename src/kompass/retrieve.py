@@ -8,6 +8,8 @@ from kompass.models import Hit
 CANDIDATES = 50   # per ranking, before fusion
 RERANK_TOP = 30   # fused candidates passed to the reranker
 MAX_REFS = 6      # units added by one-hop cross-reference expansion
+SIBLING_TOP = 3   # top search hits whose sibling units (same parent) are added
+MAX_SIBLINGS = 6  # units added by sibling expansion
 
 
 class Reranker(Protocol):
@@ -58,8 +60,20 @@ class Retriever:
         hits = [Hit(id=uid, score=score) for uid, score in fused[:k]]
 
         seen = {h.id for h in hits}
+        # Sibling expansion: a hit on one paragraph pulls in the rest of its article (e.g.
+        # Art. 50(4) -> Art. 50(1)), whose wording may not match the query.
         added = 0
-        for h in list(hits):
+        for h in hits[:SIBLING_TOP]:
+            parent = self.corpus.get(h.id, lang).parent_id
+            if parent is None:
+                continue
+            for sib in self.corpus.children(parent, lang):
+                if added < MAX_SIBLINGS and sib.id not in seen:
+                    hits.append(Hit(id=sib.id, score=0.0, via="sibling"))
+                    seen.add(sib.id)
+                    added += 1
+        added = 0
+        for h in [h for h in hits if h.via == "search"]:
             for ref in self.corpus.get(h.id, lang).refs:
                 if added >= MAX_REFS:
                     break

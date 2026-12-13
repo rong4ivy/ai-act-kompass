@@ -25,11 +25,11 @@ class Unit(BaseModel):
 
 
 class Hit(BaseModel):
-    """A retrieved unit. `via="ref"` marks units added by cross-reference expansion."""
+    """A retrieved unit. `via` is "ref" or "sibling" for units added by expansion."""
 
     id: str
     score: float
-    via: Literal["search", "ref"] = "search"
+    via: Literal["search", "ref", "sibling"] = "search"
 
 
 class Answer(BaseModel):
