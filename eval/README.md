@@ -41,7 +41,35 @@ noise.
 "unknown") and reports category accuracy and a confusion matrix. **Draft gold labels: Rong
 verifies every item.**
 
-### Seed run: pending
+### Seed run, 13 Dec 2026 (mistral-small-latest, EU endpoint; unverified labels, n = 8)
 
-Needs `MISTRAL_API_KEY` (shell or git-ignored `.env`). Record results here as "seed, unverified
-labels"; with n = 8 they show only whether the pipeline works end to end, not its accuracy.
+**Accuracy 7/8 (0.875).** With n = 8 this shows only that the pipeline works end to end, not its
+accuracy.
+
+| Gold | Predicted |
+|---|---|
+| high_risk (2) | high_risk 2 |
+| prohibited (2) | prohibited 2 |
+| transparency (2) | transparency 2 |
+| out_of_scope (1) | out_of_scope 1 |
+| minimal (1) | **unclear** 1 |
+
+The miss is the spam filter. With follow-up questions answered "unknown", the model keeps one
+check at "unclear"; answered with nothing, the same scenario came out "minimal" in a manual run.
+The error goes in the safe direction (no unsupported all-clear), but run-to-run variance at
+temperature 0 is real. Plan 5 measures it with repeated runs.
+
+### Fixes from the first live runs
+
+- **Negative verdicts without citations.** "not_prohibited" came back with no citations and was
+  downgraded to "unclear". The check prompt now asks for the provisions checked and found not to
+  apply.
+- **Wrong Q&A answer from incomplete sources.** "Muss ein Chatbot offenlegen, dass er eine KI ist?"
+  was answered "no general obligation": Art. 50(1) was not retrieved (its wording never says
+  "chatbot") and the model inferred absence from the excerpt. Two fixes:
+  1. Sibling expansion: the top 3 hits pull in up to 6 other units of the same article.
+  2. A prompt rule: never conclude that an obligation does not exist because the sources do not
+     mention it.
+  
+  The answer now cites Art. 50(1) in DE and EN. Seed retrieval metrics are unchanged (expanded units
+  are not ranked).

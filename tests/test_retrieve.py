@@ -70,3 +70,14 @@ def test_ref_expansion(fixture_corpus):
 def test_all_ids_exist(fixture_corpus):
     for h in make(fixture_corpus).search("q", "en", k=8):
         assert fixture_corpus.exists(h.id)
+
+
+def test_sibling_expansion_adds_rest_of_article(fixture_corpus):
+    # art-50-4 is a top search hit; the model should also see art-50-1 (chatbots)
+    hits = make(fixture_corpus).search("q", "en", k=3)
+    by_id = {h.id: h for h in hits}
+    assert by_id["art-50-1"].via == "sibling"
+    siblings = [h.id for h in hits if h.via == "sibling"]
+    assert len(siblings) <= 6
+    assert all(fixture_corpus.get(s, "en").parent_id is not None for s in siblings)
+    assert len({h.id for h in hits}) == len(hits)

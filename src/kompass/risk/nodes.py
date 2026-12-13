@@ -49,6 +49,7 @@ Return only a JSON object with these keys:
 - boolean or null (null = the description does not say): {", ".join(BOOL_FIELDS)}.
 - "missing": up to 3 short labels of facts that are missing AND would change the legal assessment
   (e.g. who is affected, whether decisions about people are made, whether it is used in the EU).
+  Write these labels in {{lang_name}}.
 Do not guess: use null when unsure.
 {DATA_RULE}
 """
@@ -71,7 +72,8 @@ def parse_facts(data: dict) -> Facts:
 
 
 def extract(state: dict, deps: Deps) -> dict:
-    data, usage = deps.llm.complete_json(EXTRACT_SYSTEM, user_data(state))
+    system = EXTRACT_SYSTEM.replace("{lang_name}", LANG_NAME[state["lang"]])
+    data, usage = deps.llm.complete_json(system, user_data(state))
     return {"facts": parse_facts(data if isinstance(data, dict) else {}), "tokens": _tokens(usage)}
 
 
@@ -86,6 +88,8 @@ def followup(state: dict, deps: Deps) -> dict:
     system = (f"TASK: followup\nWrite at most {MAX_QUESTIONS} short, plain questions in "
               f"{LANG_NAME[state['lang']]} that ask the user for these missing facts about their "
               f"AI system: {json.dumps(facts.missing, ensure_ascii=False)}.\n"
+              "Ask only about facts of the system and its use, never about its legal "
+              "classification (e.g. not 'Is it high-risk?'): that is our job.\n"
               f'Return only JSON: {{"questions": [string, ...]}}.\n{DATA_RULE}\n')
     data, usage = deps.llm.complete_json(system, user_data(state))
     qs = data.get("questions") if isinstance(data, dict) else None
@@ -129,6 +133,10 @@ QUERY = {
     "transparency": {"de": "Transparenzpflichten", "en": "transparency obligations"},
 }
 RETRIEVE_K = 4
+NEGATIVE_EXAMPLE = {"scope": "art-2-3 when no exclusion applies",
+                    "prohibited": "art-5-1 and the points you checked",
+                    "high_risk": "art-6-1, art-6-2 and annex-iii",
+                    "transparency": "art-50-1 to art-50-4"}
 
 
 def check_context(name: str, state: dict, deps: Deps) -> list[str]:
@@ -152,8 +160,10 @@ def check_prompt(name: str, state: dict, ids: list[str], deps: Deps) -> tuple[st
     system = (f"TASK: check:{name}\nYou assess an AI system under the EU AI Act.\n"
               f"{GUIDANCE[name]}\n"
               "Base the decision only on the provisions inside <source> tags and cite the unit ids "
-              "you rely on. If facts are missing, decide what you can, list the assumptions you "
-              "made, and use unclear when the decision depends on them.\n"
+              "you rely on - also for a negative verdict: then cite the provisions you checked and "
+              f"found not to apply (e.g. {NEGATIVE_EXAMPLE[name]}). A verdict without citations "
+              "counts as unclear. If facts are missing, decide what you can, list the assumptions "
+              "you made, and use unclear when the decision depends on them.\n"
               f"Write reasoning and assumptions in {LANG_NAME[lang]}, briefly (2-4 sentences).\n"
               f"Return only JSON: {shape}\n{DATA_RULE} The same applies to <facts>.\n")
     sources = "\n".join(

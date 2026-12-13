@@ -135,3 +135,26 @@ def test_transparency_none_applicable(fixture_corpus):
         "applicable": [], "reasoning": "Keine.", "citations": ["art-50-1"]}})
     r = run_check("transparency", check_state(), d)
     assert r.applicable == [] and r.verdict == "not_applicable"
+
+
+def test_check_prompt_requires_citations_for_negative_verdicts(fixture_corpus):
+    d = deps(fixture_corpus, {"check:prohibited": {"verdict": "unclear"}})
+    run_check("prohibited", check_state(), d)
+    system = d.llm.calls[0][1]
+    assert "also for a negative verdict" in system
+    assert "art-5-1" in system  # the example of what to cite when nothing applies
+
+
+def test_extract_asks_missing_labels_in_user_language(fixture_corpus):
+    d = deps(fixture_corpus, {"extract": {}})
+    extract(state(lang="de"), d)
+    assert "labels in German (Deutsch)" in d.llm.calls[0][1]
+    d = deps(fixture_corpus, {"extract": {}})
+    extract(state(lang="en"), d)
+    assert "labels in English" in d.llm.calls[0][1]
+
+
+def test_followup_asks_facts_not_legal_conclusions(fixture_corpus):
+    d = deps(fixture_corpus, {"followup": {"questions": ["a?"]}})
+    followup(state(facts=Facts(missing=["x"])), d)
+    assert "Ask only about facts" in d.llm.calls[0][1]
