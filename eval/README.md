@@ -67,6 +67,9 @@ check at "unclear"; answered with nothing, the same scenario came out "minimal" 
 The error goes in the safe direction (no unsupported all-clear), but run-to-run variance at
 temperature 0 is real. Plan 5 measures it with repeated runs.
 
+Re-run on the consolidated corpus (Omnibus dates and anchors), 13 Dec 2026: unchanged, 7/8 with the
+same spam-filter miss.
+
 ### Fixes from the first live runs
 
 - **Negative verdicts without citations.** "not_prohibited" came back with no citations and was
