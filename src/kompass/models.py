@@ -22,6 +22,7 @@ class Unit(BaseModel):
     parent_id: str | None = None
     refs: list[str] = []
     version: str = "oj-2024"
+    amended: Literal["inserted", "replaced"] | None = None  # by Regulation (EU) 2026/1744
 
 
 class Hit(BaseModel):

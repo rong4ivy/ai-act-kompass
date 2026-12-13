@@ -14,10 +14,12 @@ DATA = Path("data")
 
 @app.command()
 def fetch(dest: Path = DATA / "raw") -> None:
-    """Download the AI Act (EN and DE) from the Publications Office."""
+    """Download the AI Act (EN and DE) from the Publications Office: the Official Journal text
+    (for recitals) and the official consolidated version (articles and annexes)."""
     for lang in ("en", "de"):
-        path = fetch_act(lang, dest)
-        typer.echo(f"{lang}: {path} ({path.stat().st_size:,} bytes)")
+        for consolidated in (False, True):
+            path = fetch_act(lang, dest, consolidated=consolidated)
+            typer.echo(f"{lang}: {path} ({path.stat().st_size:,} bytes)")
 
 
 EURLEX = "https://eur-lex.europa.eu/eli/reg/2024/1689/oj"
