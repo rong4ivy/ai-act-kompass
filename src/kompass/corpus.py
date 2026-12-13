@@ -99,6 +99,18 @@ class Corpus:
         parts = [self.breadcrumb(uid, lang), *chain, unit.text]
         return " ".join(p for p in parts if p)
 
+    def full_text(self, uid: str, lang: str) -> str:
+        """The unit's own text followed by every descendant, each prefixed by its label."""
+        lines = [self.get(uid, lang).text] if self.get(uid, lang).text else []
+
+        def walk(parent: str) -> None:
+            for child in self.children(parent, lang):
+                lines.append(f"{child.label} {child.text}".strip())
+                walk(child.id)
+
+        walk(uid)
+        return "\n".join(lines)
+
     # --- persistence ------------------------------------------------------------------------
     def save(self, out_dir: Path) -> None:
         out_dir.mkdir(parents=True, exist_ok=True)
