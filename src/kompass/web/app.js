@@ -157,6 +157,7 @@ function renderAnswer(a) {
 function citeButton(id, label, answerLang) {
   const b = el("button", "cite", label || id);
   b.type = "button";
+  b.translate = false; // keep "Art. 50 Abs. 4" exact under browser auto-translation
   b.title = t("openSource");
   b.addEventListener("click", () => openPanel(id, answerLang, b));
   return b;
@@ -186,6 +187,7 @@ async function openPanel(id, primary = lang, opener = null) {
     const body = [primary, other].map((lg) => {
       const sec = el("section", "source-text");
       sec.lang = lg;
+      sec.translate = false; // quoted legal text: never machine-translated in place
       sec.append(el("span", "lang-tag", t("langName")[lg]), el("p", "pre", unit.text[lg]));
       return sec;
     });

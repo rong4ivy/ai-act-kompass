@@ -4,7 +4,8 @@ A German-first, bilingual (DE/EN) assistant for the **EU AI Act** (Regulation (E
 It answers questions with **paragraph-level citations** (e.g. `art-50-4` = Art. 50(4)) and refuses to
 answer when the act does not support an answer.
 
-> Status: work in progress, Plan 1 of 5 (corpus, retrieval, cited Q&A on the command line).
+> Status: work in progress. Plan 1 (corpus, retrieval, cited Q&A) and Plan 2 (web service and
+> bilingual page with a citation side panel) of 5 are done.
 > A web service, a risk-classification workflow, Digital Omnibus versioning and a full published
 > evaluation follow.
 
@@ -32,9 +33,21 @@ kompass fetch            # download EN + DE from the Publications Office (Cellar
 kompass build            # corpus (data/corpus) + search indexes (data/index)
 export MISTRAL_API_KEY=...   # your own key; never commit it
 kompass ask "Muss ein Chatbot offenlegen, dass er eine KI ist?"
+kompass serve            # web page at http://127.0.0.1:8000 (?lang=de|en, ?unit=art-50-4)
 kompass eval-seed        # retrieval smoke test, no API key needed
-pytest                   # unit tests (add -m slow to run the real embedding model)
+pytest                   # Python tests (add -m slow to run the real embedding model)
+npm test                 # JS tests for the page logic (Node ≥ 20, no dependencies)
 ```
+
+## Web service
+
+- `POST /ask` streams server-sent events: the progress stages, then one final, already validated
+  answer. Raw model tokens are never streamed, so a citation that validation would remove is never
+  shown.
+- `GET /unit/{id}` returns the source in DE and EN with EUR-Lex links.
+- The page loads no third-party resources and sets no cookies. A strict Content-Security-Policy is
+  in place, and all model text is rendered as text, never as HTML. Quoted legal text is marked
+  `translate="no"`, so browser auto-translation cannot silently rewrite it.
 
 ## Privacy
 

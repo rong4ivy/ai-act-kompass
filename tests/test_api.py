@@ -123,3 +123,13 @@ def test_ask_never_logs_question(fixture_corpus, caplog):
     for rec in caplog.records:
         assert "GEHEIM-PRODUKT-42" not in rec.getMessage()
         assert all("GEHEIM-PRODUKT-42" not in str(v) for v in vars(rec).values())
+
+
+def test_legal_text_and_brand_are_not_machine_translated(client):
+    # Browser auto-translation must not rewrite the brand or the quoted legal text (the panel
+    # labels each text with its language; a silent machine translation would be misleading).
+    html = client.get("/").text
+    assert 'class="brand" href="/" translate="no"' in html
+    js = client.get("/static/app.js").text
+    assert js.count(".translate = false") >= 2  # source texts and citation buttons
+    assert '<div class="panel-head" translate="no">' in html
