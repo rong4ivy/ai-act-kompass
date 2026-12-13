@@ -29,6 +29,21 @@ class AskRequest(BaseModel):
     lang: str | None = None
 
 
+class ClassifyRequest(BaseModel):
+    description: str
+    answers: list[dict] | None = None
+    lang: str | None = None
+
+
+def _report_labels(report: dict) -> dict[str, str]:
+    ids = {c for ch in report["checks"] for c in ch["citations"]}
+    ids |= {c for g in report["obligations"] for it in g["items"] for c in it["citations"]}
+    ids |= {c for d in report["dates"] for c in d["citations"]}
+    if report.get("gpai_note"):
+        ids |= set(report["gpai_note"]["citations"])
+    return {i: display_label(i, report["lang"]) for i in sorted(ids)}
+
+
 def _frame(event: str, data: dict) -> str:
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
@@ -87,6 +102,27 @@ def create_app(retriever, corpus: Corpus, llm) -> FastAPI:
                     data["sources"] = [{"id": c, "label": display_label(c, al),
                                         "heading": corpus.breadcrumb(c, al)}
                                        for c in data["citations"]]
+                yield _frame(event, data)
+
+        return StreamingResponse(events(), media_type="text/event-stream",
+                                 headers={"Cache-Control": "no-store",
+                                          "X-Accel-Buffering": "no"})
+
+    @app.post("/classify")
+    def classify(req: ClassifyRequest):
+        from kompass.risk.graph import prepare_risk, run_stream
+        from kompass.risk.nodes import Deps
+
+        try:
+            description, answers, lang = prepare_risk(req.description, req.answers, req.lang)
+        except ValueError as e:
+            return JSONResponse({"detail": str(e)}, status_code=422)
+        deps = Deps(retriever=retriever, corpus=corpus, llm=llm)
+
+        def events():
+            for event, data in run_stream(description, answers, lang, deps):
+                if event == "report":
+                    data["labels"] = _report_labels(data)
                 yield _frame(event, data)
 
         return StreamingResponse(events(), media_type="text/event-stream",

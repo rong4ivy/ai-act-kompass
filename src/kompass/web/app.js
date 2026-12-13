@@ -1,6 +1,7 @@
 // DOM wiring. All model and source text is inserted with textContent — never innerHTML.
 import { segments, parseSSE } from "./answer.js";
 import { STRINGS, pickLang } from "./i18n.js";
+import { reportModel, roleLabel, stageLabel } from "./risk.js";
 
 const $ = (sel) => document.querySelector(sel);
 const el = (tag, cls, text) => {
@@ -44,7 +45,16 @@ function applyLang() {
     b.addEventListener("click", () => { setQuestion(q); $("#question").focus(); });
     return b;
   }));
+  $("#risk-examples").replaceChildren(...t("riskExamples").map((d) => {
+    const b = el("button", "chip", d.length > 70 ? `${d.slice(0, 68)}…` : d);
+    b.type = "button";
+    b.title = d;
+    b.addEventListener("click", () => { setDescription(d); $("#description").focus(); });
+    return b;
+  }));
+  updateRiskCounter();
   if (lastAnswer) renderAnswer(lastAnswer);
+  if (lastReport) renderReport(lastReport);
 }
 
 document.querySelectorAll(".lang-toggle button").forEach((b) => {
@@ -215,6 +225,221 @@ $("#scrim").addEventListener("click", closePanel);
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && !$("#panel").hidden) closePanel();
 });
+
+// --- tabs ------------------------------------------------------------------------------------
+const tabs = [...document.querySelectorAll('[role="tab"]')];
+function selectTab(tab, focus = false) {
+  for (const t2 of tabs) {
+    const on = t2 === tab;
+    t2.setAttribute("aria-selected", String(on));
+    t2.tabIndex = on ? 0 : -1;
+    document.getElementById(t2.getAttribute("aria-controls")).hidden = !on;
+  }
+  if (focus) tab.focus();
+}
+tabs.forEach((tab, i) => {
+  tab.addEventListener("click", () => selectTab(tab));
+  tab.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      const next = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+      selectTab(next, true);
+    }
+  });
+});
+
+// --- risk check --------------------------------------------------------------------------------
+const STAGE_ORDER = ["extract", "scope", "prohibited", "high_risk", "transparency", "compile"];
+const descArea = $("#description");
+let lastReport = null;
+let riskDescription = "";
+
+function setDescription(d) {
+  descArea.value = d;
+  updateRiskCounter();
+}
+function updateRiskCounter() {
+  $("#risk-counter").textContent = t("counter4000").replace("{n}", descArea.value.length);
+}
+descArea.addEventListener("input", updateRiskCounter);
+descArea.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+    e.preventDefault();
+    $("#risk-form").requestSubmit();
+  }
+});
+
+$("#risk-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const d = descArea.value.trim();
+  if (!d) { descArea.focus(); return; }
+  riskDescription = d;
+  runClassify(d, null);
+});
+
+function renderProgress(done) {
+  const list = $("#risk-progress");
+  list.replaceChildren(...STAGE_ORDER.map((s) => {
+    const li = el("li", done.has(s) ? "done" : "pending", stageLabel(s, lang));
+    return li;
+  }));
+  list.hidden = false;
+}
+
+async function runClassify(description, answers) {
+  $("#risk-submit").disabled = true;
+  document.body.classList.add("busy");
+  $("#followup-form").hidden = true;
+  $("#risk-result").hidden = true;
+  lastReport = null;
+  const done = new Set();
+  renderProgress(done);
+  try {
+    const resp = await fetch("/classify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ description, answers, lang: null }),
+    });
+    if (!resp.ok) {
+      const body = await resp.json().catch(() => ({}));
+      riskMessage(typeof body.detail === "string" ? body.detail : t("networkError"));
+      return;
+    }
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    for (;;) {
+      const { value, done: end } = await reader.read();
+      if (end) break;
+      buffer += decoder.decode(value, { stream: true });
+      const { events, rest } = parseSSE(buffer);
+      buffer = rest;
+      for (const ev of events) {
+        if (ev.event === "stage") { done.add(ev.data.stage); renderProgress(done); }
+        if (ev.event === "followup") renderFollowup(ev.data.questions);
+        if (ev.event === "report") { lastReport = ev.data; renderReport(ev.data); }
+      }
+    }
+  } catch {
+    riskMessage(t("networkError"));
+  } finally {
+    $("#risk-submit").disabled = false;
+    document.body.classList.remove("busy");
+    $("#risk-progress").hidden = true;
+  }
+}
+
+function riskMessage(text, cls = "message") {
+  const box = $("#risk-result");
+  box.replaceChildren(el("p", cls, text));
+  box.hidden = false;
+}
+
+function renderFollowup(questions) {
+  const form = $("#followup-form");
+  const inputs = questions.map((q, i) => {
+    const id = `fu-${i}`;
+    const wrap = el("div", "fu-item");
+    const label = el("label", null, q);
+    label.htmlFor = id;
+    const input = el("input");
+    input.id = id;
+    input.type = "text";
+    input.maxLength = 500;
+    wrap.append(label, input);
+    return { q, input, wrap };
+  });
+  const go = el("button", "primary", t("followupContinue"));
+  go.type = "submit";
+  const skip = el("button", "secondary", t("followupSkip"));
+  skip.type = "button";
+  const row = el("div", "form-row");
+  row.append(skip, go);
+  form.replaceChildren(el("h3", null, t("followupTitle")), ...inputs.map((x) => x.wrap), row);
+  form.hidden = false;
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    runClassify(riskDescription, inputs.map((x) => ({ q: x.q, a: x.input.value.trim() })));
+  };
+  skip.onclick = () => runClassify(riskDescription, inputs.map((x) => ({ q: x.q, a: "" })));
+  inputs[0]?.input.focus();
+}
+
+function citeRow(ids, labels, rlang) {
+  const span = el("span", "cites");
+  for (const id of ids) span.append(citeButton(id, labels[id], rlang));
+  return span;
+}
+
+function renderReport(r) {
+  const box = $("#risk-result");
+  if (r.error === "llm_unavailable") { riskMessage(t("unavailable"), "message warn"); return; }
+  const m = reportModel(r, lang);
+  const card = el("article", "report");
+  const banner = el("div", `banner tone-${m.category.tone}`);
+  banner.append(el("span", "banner-kicker", t("resultFor")), el("strong", null, m.category.label));
+  card.append(banner);
+
+  card.append(el("h3", "sources-title", t("reportSteps")));
+  const steps = el("ol", "steps");
+  for (const c of m.checks) {
+    const li = el("li", c.skipped ? "step skipped" : "step");
+    const head = el("div", "step-head");
+    head.append(el("span", "step-title", c.title), el("span", `verdict v-${c.tone}`, c.verdictLabel));
+    li.append(head);
+    if (!c.skipped && c.reasoning) {
+      const p = el("p", "step-reason", c.reasoning);
+      p.lang = r.lang;
+      li.append(p);
+    }
+    if (c.citations.length) li.append(citeRow(c.citations, r.labels, r.lang));
+    steps.append(li);
+  }
+  card.append(steps);
+
+  if (r.obligations.length) {
+    card.append(el("h3", "sources-title", t("reportObligations")));
+    for (const g of r.obligations) {
+      card.append(el("h4", "role", roleLabel(g.role, lang)));
+      const ul = el("ul", "obligations");
+      for (const it of g.items) {
+        const li = el("li");
+        li.lang = r.lang;
+        li.append(el("span", null, it.text), citeRow(it.citations, r.labels, r.lang));
+        ul.append(li);
+      }
+      card.append(ul);
+    }
+  }
+  if (r.gpai_note) {
+    card.append(el("h3", "sources-title", t("reportGpai")));
+    const p = el("p", null, r.gpai_note.text);
+    p.append(citeRow(r.gpai_note.citations, r.labels, r.lang));
+    card.append(p);
+  }
+  if (r.dates.length) {
+    card.append(el("h3", "sources-title", t("reportDates")));
+    const table = el("table", "dates");
+    for (const d of r.dates) {
+      const tr = el("tr");
+      const when = new Date(`${d.date}T00:00:00`).toLocaleDateString(lang === "de" ? "de-DE" : "en-GB",
+        { day: "numeric", month: "long", year: "numeric" });
+      const td = el("td");
+      td.append(el("span", null, d.what), citeRow(d.citations, r.labels, r.lang));
+      tr.append(el("td", "date", when), td);
+      table.append(tr);
+    }
+    card.append(table, el("p", "muted small", r.dates_note));
+  }
+  if (r.assumptions.length) {
+    card.append(el("h3", "sources-title", t("reportAssumptions")));
+    const ul = el("ul", "assumptions");
+    for (const a of r.assumptions) ul.append(el("li", null, a));
+    card.append(ul);
+  }
+  card.append(el("p", "disclaimer small", r.disclaimer));
+  box.replaceChildren(card);
+  box.hidden = false;
+}
 
 // --- start -------------------------------------------------------------------------------------
 applyLang();

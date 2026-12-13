@@ -133,3 +133,63 @@ def test_legal_text_and_brand_are_not_machine_translated(client):
     js = client.get("/static/app.js").text
     assert js.count(".translate = false") >= 2  # source texts and citation buttons
     assert '<div class="panel-head" translate="no">' in html
+
+
+# --- /classify ---
+from tests.fakes import RoutingLLM  # noqa: E402
+
+RISK_REPLIES = {
+    "extract": {"summary": "Chatbot", "role": "provider", "interacts_with_people": True,
+                "missing": []},
+    "check:scope": {"verdict": "in_scope", "reasoning": "r", "citations": ["art-3-pt-1"]},
+    "check:prohibited": {"verdict": "not_prohibited", "reasoning": "r", "citations": ["art-6-2"]},
+    "check:high_risk": {"verdict": "not_high_risk", "reasoning": "r", "citations": ["art-6-2"]},
+    "check:transparency": {"applicable": ["art-50-1"], "reasoning": "r",
+                           "citations": ["art-50-1"]},
+}
+
+
+def risk_client(corpus, replies=None):
+    llm = RoutingLLM(replies or RISK_REPLIES)
+    return TestClient(create_app(FakeRetriever(["art-6-2"]), corpus, llm))
+
+
+def test_classify_stream(fixture_corpus, caplog):
+    import logging
+
+    caplog.set_level(logging.DEBUG)
+    r = risk_client(fixture_corpus).post("/classify", json={
+        "description": "Our GEHEIM-SYSTEM-9 chatbot answers customers.", "lang": "en"})
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/event-stream")
+    events = parse_sse(r.text)
+    assert [e for e, _ in events][-1] == "report"
+    assert [d["stage"] for e, d in events if e == "stage"] == [
+        "extract", "scope", "prohibited", "high_risk", "transparency", "compile"]
+    report = events[-1][1]
+    assert report["category"] == "transparency"
+    cited = {c for ch in report["checks"] for c in ch["citations"]}
+    cited |= {c for g in report["obligations"] for it in g["items"] for c in it["citations"]}
+    cited |= {c for d in report["dates"] for c in d["citations"]}
+    assert cited <= set(report["labels"])
+    assert report["labels"]["art-50-1"] == "Art. 50(1)"
+    assert all("GEHEIM-SYSTEM-9" not in rec.getMessage() and
+               all("GEHEIM-SYSTEM-9" not in str(v) for v in vars(rec).values())
+               for rec in caplog.records)
+
+
+def test_classify_followup_event(fixture_corpus):
+    replies = dict(RISK_REPLIES)
+    replies["extract"] = {**RISK_REPLIES["extract"], "missing": ["users"]}
+    replies["followup"] = {"questions": ["Who uses it?"]}
+    events = parse_sse(risk_client(fixture_corpus, replies).post(
+        "/classify", json={"description": "A chatbot.", "lang": "en"}).text)
+    assert events[-1] == ("followup", {"questions": ["Who uses it?"]})
+
+
+def test_classify_validation(fixture_corpus):
+    c = risk_client(fixture_corpus)
+    r = c.post("/classify", json={"description": "x" * 4001, "lang": "en"})
+    assert r.status_code == 422 and "4000" in r.json()["detail"]
+    r = c.post("/classify", json={"description": "ok", "lang": "de",
+                                  "answers": [{"q": "a", "a": "b"}] * 4})
+    assert r.status_code == 422 and "Höchstens 3" in r.json()["detail"]

@@ -24,3 +24,27 @@ def seed_metrics(items: list[dict], retriever) -> dict:
         rr += next((1 / r for r, uid in enumerate(ranked[:K], 1) if uid in gold), 0.0)
     n = len(items)
     return {"recall@8": recall / n, "mrr": rr / n, "n": n}
+
+
+UNKNOWN_ANSWER = "unknown"
+
+
+def risk_seed_metrics(items: list[dict], runner) -> dict:
+    """Category accuracy of the risk check on seed scenarios.
+
+    `runner(description, answers, lang)` returns ("followup", {"questions"}) or
+    ("report", report). Follow-up questions are answered with "unknown" once, so every
+    scenario ends in a report.
+    """
+    confusion: dict[str, dict[str, int]] = {}
+    correct = 0
+    for item in items:
+        kind, data = runner(item["description"], [], item["lang"])
+        if kind == "followup":
+            answers = [{"q": q, "a": UNKNOWN_ANSWER} for q in data["questions"]]
+            kind, data = runner(item["description"], answers, item["lang"])
+        pred = data["category"]
+        row = confusion.setdefault(item["gold"], {})
+        row[pred] = row.get(pred, 0) + 1
+        correct += pred == item["gold"]
+    return {"accuracy": correct / len(items), "n": len(items), "confusion": confusion}

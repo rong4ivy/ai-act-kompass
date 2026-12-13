@@ -1,4 +1,5 @@
-"""Command-line interface: `kompass fetch | build | ask | eval-seed`."""
+"""Command-line interface: `kompass fetch | build | ask | classify | eval-seed | eval-risk-seed |
+serve`."""
 
 from pathlib import Path
 
@@ -77,6 +78,101 @@ def eval_seed(
     retriever, _ = _load(rerank)
     m = seed_metrics(load_items(path), retriever)
     typer.echo(f"n={m['n']}  recall@8={m['recall@8']:.3f}  mrr={m['mrr']:.3f}")
+
+
+def _risk_runner(rerank: bool):
+    from kompass.risk.graph import run_stream
+    from kompass.risk.nodes import Deps
+
+    retriever, corpus = _load(rerank)
+    deps = Deps(retriever=retriever, corpus=corpus, llm=_llm())
+
+    def run(description: str, answers: list[dict], lang: str):
+        return list(run_stream(description, answers, lang, deps))[-1]
+
+    return run, corpus
+
+
+@app.command()
+def classify(
+    description: str,
+    lang: str | None = typer.Option(None, "--lang", help="de or en (default: detected)"),
+    rerank: bool = typer.Option(False, "--rerank/--no-rerank"),
+) -> None:
+    """Risk check: classify a described AI system under the AI Act, with citations.
+    Follow-up questions are printed and treated as unanswered."""
+    from kompass.labels import display_label
+    from kompass.risk.graph import prepare_risk
+
+    try:
+        description, answers, lang = prepare_risk(description, None, lang)
+    except ValueError as e:
+        typer.echo(str(e), err=True)
+        raise typer.Exit(2) from None
+    run, _ = _risk_runner(rerank)
+    kind, data = run(description, answers, lang)
+    if kind == "followup":
+        typer.echo("Follow-up questions (treated as unanswered):")
+        for q in data["questions"]:
+            typer.echo(f"  - {q}")
+        kind, data = run(description, [{"q": q, "a": ""} for q in data["questions"]], lang)
+    _print_report(data, display_label)
+
+
+CATEGORY = {"prohibited": "Prohibited / Verboten", "high_risk": "High-risk / Hochrisiko",
+            "transparency": "Transparency obligations / Transparenzpflichten",
+            "minimal": "Minimal risk / Minimales Risiko",
+            "out_of_scope": "Out of scope / Nicht anwendbar",
+            "unclear": "Unclear / Unklar"}
+
+
+def _print_report(r: dict, label) -> None:
+    lang = r["lang"]
+
+    def cites(ids):
+        return ", ".join(label(i, lang) for i in ids)
+
+    if r["error"]:
+        typer.echo("The language model is unavailable. Set MISTRAL_API_KEY (see .env.example).",
+                   err=True)
+        raise typer.Exit(1)
+    typer.echo(f"\n== {CATEGORY.get(r['category'], r['category'])} ==\n")
+    for c in r["checks"]:
+        verdict = "skipped" if c["skipped"] else c["verdict"]
+        typer.echo(f"[{c['check']}] {verdict}" + (f"  ({cites(c['citations'])})"
+                                                  if c["citations"] else ""))
+        if c["reasoning"] and not c["skipped"]:
+            typer.echo(f"    {c['reasoning']}")
+    for g in r["obligations"]:
+        typer.echo(f"\n{g['role']}:")
+        for it in g["items"]:
+            typer.echo(f"  - {it['text']} ({cites(it['citations'])})")
+    if r["gpai_note"]:
+        typer.echo(f"\n{r['gpai_note']['text']} ({cites(r['gpai_note']['citations'])})")
+    if r["dates"]:
+        typer.echo("")
+        for d in r["dates"]:
+            typer.echo(f"{d['date']}  {d['what']} ({cites(d['citations'])})")
+    typer.echo(f"\n{r['dates_note']}")
+    for a in r["assumptions"]:
+        typer.echo(f"* {a}")
+    typer.echo(f"\n{r['disclaimer']}")
+
+
+@app.command("eval-risk-seed")
+def eval_risk_seed(
+    path: Path = Path("eval/risk_seed.jsonl"),
+    rerank: bool = typer.Option(False, "--rerank/--no-rerank"),
+) -> None:
+    """Risk-check accuracy on the seed scenarios (needs MISTRAL_API_KEY)."""
+    from kompass.seed_eval import load_items, risk_seed_metrics
+
+    run, _ = _risk_runner(rerank)
+    items = load_items(path)
+    m = risk_seed_metrics(items, run)
+    typer.echo(f"n={m['n']}  accuracy={m['accuracy']:.3f}")
+    for gold, row in sorted(m["confusion"].items()):
+        typer.echo(f"  {gold:<13} -> " + ", ".join(f"{p}: {n}" for p, n in sorted(row.items())))
 
 
 @app.command()

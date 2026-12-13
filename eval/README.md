@@ -21,3 +21,27 @@ Misses without the reranker:
 Recitals crowding out the operative articles is the first thing to examine in Plan 5. Options
 include down-weighting recitals or adding a definition boost. On n = 12 the reranker difference is
 noise.
+
+## Risk seed set (`risk_seed.jsonl`)
+
+8 scenarios (4 DE, 4 EN), each with a gold category and the key provision:
+
+| Scenario | Gold | Key provision |
+|---|---|---|
+| Customer-service chatbot (DE) | transparency | Art. 50(1) |
+| CV screening and ranking (EN) | high_risk | Annex III, point 4(a) |
+| Emotion recognition of call-centre staff (DE) | prohibited | Art. 5(1)(f) |
+| Consumer credit scoring (EN) | high_risk | Annex III, point 5(b) |
+| Spam filter (DE) | minimal | – |
+| AI image generator offered as a service (EN) | transparency | Art. 50(2) |
+| Military target recognition (DE) | out_of_scope | Art. 2(3) |
+| Social scoring of residents by a city (EN) | prohibited | Art. 5(1)(c) |
+
+`kompass eval-risk-seed` runs the full workflow on each scenario (follow-up questions are answered
+"unknown") and reports category accuracy and a confusion matrix. **Draft gold labels: Rong
+verifies every item.**
+
+### Seed run: pending
+
+Needs `MISTRAL_API_KEY` (shell or git-ignored `.env`). Record results here as "seed, unverified
+labels"; with n = 8 they show only whether the pipeline works end to end, not its accuracy.
