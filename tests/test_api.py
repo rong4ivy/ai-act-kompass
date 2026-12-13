@@ -62,3 +62,64 @@ def test_index_has_notices(client):
 @pytest.mark.parametrize("path", ["/datenschutz", "/impressum"])
 def test_legal_pages(client, path):
     assert client.get(path).status_code == 200
+
+
+def parse_sse(text):
+    import json
+
+    events = []
+    for frame in text.strip().split("\n\n"):
+        lines = dict(line.split(": ", 1) for line in frame.splitlines())
+        events.append((lines["event"], json.loads(lines["data"])))
+    return events
+
+
+def test_ask_streams_stages_then_answer(fixture_corpus):
+    client, _ = make_client(fixture_corpus)
+    r = client.post("/ask", json={"question": "Who must disclose deep fakes?", "lang": "en"})
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("text/event-stream")
+    assert r.headers["cache-control"] == "no-store"
+    events = parse_sse(r.text)
+    assert [e for e, _ in events] == ["stage", "stage", "answer"]
+    assert [d["stage"] for e, d in events if e == "stage"] == ["retrieving", "generating"]
+    ans = events[-1][1]
+    assert ans["citations"] == ["art-50-4"] and not ans["abstained"]
+    assert ans["sources"] == [{
+        "id": "art-50-4", "label": "Art. 50(4)",
+        "heading": "Article 50 Transparency obligations for providers and deployers of certain "
+                   "AI systems"}]
+
+
+def test_ask_empty_retrieval_skips_generating(fixture_corpus):
+    client, llm = make_client(fixture_corpus, ids=())
+    events = parse_sse(client.post("/ask", json={"question": "Hallo?", "lang": "de"}).text)
+    assert [d.get("stage") for e, d in events if e == "stage"] == ["retrieving"]
+    assert events[-1][1]["abstained"] and llm.calls == []
+
+
+def test_ask_too_long_is_422_localized(fixture_corpus):
+    client, _ = make_client(fixture_corpus)
+    r = client.post("/ask", json={"question": "x" * 2001, "lang": "en"})
+    assert r.status_code == 422 and "at most 2000 characters" in r.json()["detail"]
+    r = client.post("/ask", json={"question": "Was gilt für " + "x" * 2000, "lang": None})
+    assert r.status_code == 422 and "höchstens 2000 Zeichen" in r.json()["detail"]
+
+
+def test_ask_llm_error_is_200_with_error(fixture_corpus):
+    from kompass.llm import LLMError
+
+    client, _ = make_client(fixture_corpus, reply=LLMError("down"))
+    events = parse_sse(client.post("/ask", json={"question": "Deep fakes?", "lang": "en"}).text)
+    assert events[-1][1]["error"] == "llm_unavailable"
+
+
+def test_ask_never_logs_question(fixture_corpus, caplog):
+    import logging
+
+    caplog.set_level(logging.DEBUG)
+    client, _ = make_client(fixture_corpus)
+    client.post("/ask", json={"question": "Ist GEHEIM-PRODUKT-42 ein Deepfake?", "lang": "de"})
+    for rec in caplog.records:
+        assert "GEHEIM-PRODUKT-42" not in rec.getMessage()
+        assert all("GEHEIM-PRODUKT-42" not in str(v) for v in vars(rec).values())

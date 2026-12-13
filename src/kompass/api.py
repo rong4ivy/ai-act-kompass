@@ -1,13 +1,16 @@
 """HTTP service: the web page, unit lookup and (Task 3) streaming answers."""
 
+import json
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
 
 from kompass.corpus import Corpus
 from kompass.labels import display_label, eurlex_url
+from kompass.qa import answer_stream, prepare
 
 WEB = Path(__file__).parent / "web"
 LANGS = ("de", "en")
@@ -19,6 +22,15 @@ SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
 }
+
+
+class AskRequest(BaseModel):
+    question: str
+    lang: str | None = None
+
+
+def _frame(event: str, data: dict) -> str:
+    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
 def create_app(retriever, corpus: Corpus, llm) -> FastAPI:
@@ -60,5 +72,25 @@ def create_app(retriever, corpus: Corpus, llm) -> FastAPI:
             "text": {lg: corpus.full_text(uid, lg) for lg in LANGS},
             "eurlex": {lg: eurlex_url(uid, lg) for lg in LANGS},
         }
+
+    @app.post("/ask")
+    def ask(req: AskRequest):
+        try:
+            question, lang = prepare(req.question, req.lang)
+        except ValueError as e:
+            return JSONResponse({"detail": str(e)}, status_code=422)
+
+        def events():
+            for event, data in answer_stream(question, retriever, corpus, llm, lang):
+                if event == "answer":
+                    al = data["question_lang"]
+                    data["sources"] = [{"id": c, "label": display_label(c, al),
+                                        "heading": corpus.breadcrumb(c, al)}
+                                       for c in data["citations"]]
+                yield _frame(event, data)
+
+        return StreamingResponse(events(), media_type="text/event-stream",
+                                 headers={"Cache-Control": "no-store",
+                                          "X-Accel-Buffering": "no"})
 
     return app
