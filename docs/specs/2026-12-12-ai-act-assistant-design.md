@@ -1,6 +1,6 @@
 # AI Act Kompass — Design
 
-*Status: draft for approval · 12 Dec 2026 · name: **AI Act Kompass** · domain: `aiactkompass.eu` (main), `aiactkompass.de` (redirect)*
+*Status: draft for approval · 12 Dec 2026 · name: **AI Act Kompass** · domain: `aiactkompass.eu`*
 
 ## 1. Intent and why
 
@@ -224,9 +224,9 @@ AI Act applies to their AI product.
   and defend every design decision in interviews. Each milestone ends with Rong walking through the code.
 - **Name: AI Act Kompass.** Clear to German and international users; "Kompass" signals orientation.
   Repo name `ai-act-kompass`.
-- **Domain:** `aiactkompass.eu` as the main site (EU law, bilingual product), `aiactkompass.de` redirecting
-  to it. Both were free on 12 Dec (checked via the DENIC and EURid whois). Rong registers and pays for them
-  (about €10–20 a year in total; e.g. INWX, Hetzner or Cloudflare).
+- **Domain:** one domain, `aiactkompass.eu` (EU law, bilingual product); no `.de` redirect (decided 13 Dec:
+  not needed for a portfolio project). Rong registers and pays (about $5 first year, $12/year renewal);
+  no add-ons (hosting, mail, SSL and privacy are not needed).
 - **Mistral API key:** Rong creates it and stores it only in the host's secret store / a local `.env`
   that is never committed (see section 3).
 
