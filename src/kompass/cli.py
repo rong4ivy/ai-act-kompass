@@ -187,10 +187,13 @@ def serve(
     """Run the web service (default without reranker: see eval/README.md)."""
     import uvicorn
 
-    from kompass.api import create_app
+    from kompass import api
+    from kompass.limits import Limits
 
     retriever, corpus = _load(rerank)
-    uvicorn.run(create_app(retriever, corpus, _llm()), host=host, port=port, access_log=False)
+    app_ = api.create_app(retriever, corpus, _llm(), limits=Limits.from_env())
+    uvicorn.run(app_, host=host, port=port, access_log=False,
+                proxy_headers=False)  # client IPs are handled by kompass.limits.client_ip
 
 
 @app.callback()

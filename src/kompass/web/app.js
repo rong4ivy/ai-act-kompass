@@ -93,7 +93,7 @@ $("#ask-form").addEventListener("submit", async (e) => {
   try {
     const resp = await fetch("/ask", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "Accept-Language": lang },
       body: JSON.stringify({ question, lang: null }),
     });
     if (!resp.ok) {
@@ -298,7 +298,7 @@ async function runClassify(description, answers) {
   try {
     const resp = await fetch("/classify", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "Accept-Language": lang },
       body: JSON.stringify({ description, answers, lang: null }),
     });
     if (!resp.ok) {

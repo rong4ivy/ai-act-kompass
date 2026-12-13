@@ -10,6 +10,7 @@ from pydantic import BaseModel
 
 from kompass.corpus import Corpus
 from kompass.labels import display_label, eurlex_url
+from kompass.limits import LIMITED_PATHS, MAX_BODY, Limits, MeteredLLM, client_ip, message
 from kompass.qa import answer_stream, prepare
 
 WEB = Path(__file__).parent / "web"
@@ -48,9 +49,31 @@ def _frame(event: str, data: dict) -> str:
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
-def create_app(retriever, corpus: Corpus, llm) -> FastAPI:
+def create_app(retriever, corpus: Corpus, llm, limits: Limits | None = None) -> FastAPI:
+    """`limits=None` (tests, local use) disables rate limiting and the spend cap."""
+    if limits is not None:
+        llm = MeteredLLM(llm, limits.spend)
     app = FastAPI(title="AI Act Kompass", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.retriever, app.state.corpus, app.state.llm = retriever, corpus, llm
+
+    @app.middleware("http")
+    async def guard(request: Request, call_next):
+        # Registered before security_headers, so its responses get the headers too.
+        if request.method == "POST" and request.url.path in LIMITED_PATHS:
+            lang_header = request.headers.get("accept-language")
+            size = request.headers.get("content-length")
+            if size is None or not size.isdigit() or int(size) > MAX_BODY:
+                return JSONResponse({"detail": message("too_large", lang_header)},
+                                    status_code=413)
+            if limits is not None:
+                over = limits.rate.hit(client_ip(request, limits.trust_proxy))
+                if over:
+                    return JSONResponse({"detail": message(over, lang_header)},
+                                        status_code=429, headers={"Retry-After": "60"})
+                if not limits.spend.allowed():
+                    return JSONResponse({"detail": message("capacity", lang_header)},
+                                        status_code=503)
+        return await call_next(request)
 
     @app.middleware("http")
     async def security_headers(request: Request, call_next):
