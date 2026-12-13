@@ -2,12 +2,84 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI Act Kompass</title>
+<meta name="description" content="Fragen zur KI-Verordnung (EU) 2024/1689 – mit Quellen belegt. Questions about the EU AI Act – answered with sources.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23003399'/%3E%3Cpath d='M16 5l4 11-4 11-4-11z' fill='%23ffcc00'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/static/styles.css">
 <script type="module" src="/static/app.js"></script>
 </head>
 <body>
-<p class="notice" lang="de">Sie interagieren mit einem KI-System. Die Antworten sind Informationen, keine Rechtsberatung. Ihre Fragen werden nicht gespeichert.</p>
-<p class="notice" lang="en">You are interacting with an AI system. Answers are information, not legal advice. Your questions are not stored.</p>
+<header class="site-header">
+  <div class="wrap header-row">
+    <a class="brand" href="/">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14"/><path d="M16 5l4 11-4 11-4-11z"/></svg>
+      <span>AI Act Kompass</span>
+    </a>
+    <div class="lang-toggle" role="group" aria-label="Sprache / Language">
+      <button type="button" data-lang="de" aria-pressed="true">DE</button>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+    </div>
+  </div>
+  <div class="wrap"><p class="tagline" data-i18n="tagline">Fragen zur KI-Verordnung – mit Quellen belegt</p></div>
+</header>
+
+<div class="notice-bar" role="note">
+  <div class="wrap">
+    <p class="notice" lang="de" data-notice="de">Sie interagieren mit einem KI-System. Die Antworten sind Informationen, keine Rechtsberatung. Ihre Fragen werden nicht gespeichert.</p>
+    <p class="notice" lang="en" data-notice="en" hidden>You are interacting with an AI system. Answers are information, not legal advice. Your questions are not stored.</p>
+    <a class="notice-link" href="/datenschutz" data-i18n="privacy">Datenschutz</a>
+  </div>
+</div>
+
+<main class="wrap">
+  <nav class="tabs" role="tablist">
+    <button type="button" role="tab" aria-selected="true" class="tab" data-i18n="tabAsk">Fragen</button>
+    <button type="button" role="tab" aria-selected="false" class="tab" disabled>
+      <span data-i18n="tabRisk">Risiko-Check</span> <span class="badge" data-i18n="soon">in Vorbereitung</span>
+    </button>
+  </nav>
+
+  <form id="ask-form" class="ask" novalidate>
+    <label for="question" class="q-label" data-i18n="questionLabel">Ihre Frage zur KI-Verordnung (EU) 2024/1689</label>
+    <textarea id="question" name="question" rows="3" maxlength="2000" required data-i18n-placeholder="placeholder"></textarea>
+    <div class="form-row">
+      <span id="counter" class="muted small">0 / 2000</span>
+      <span class="muted small kbd" data-i18n="shortcut">Strg/⌘ + Enter</span>
+      <button id="submit" type="submit" class="primary" data-i18n="submit">Fragen</button>
+    </div>
+    <div class="examples">
+      <span class="muted small" data-i18n="examplesTitle">Beispiele</span>
+      <div id="examples" class="chips"></div>
+    </div>
+  </form>
+
+  <p id="status" class="status" aria-live="polite"></p>
+  <section id="result" class="result" hidden aria-live="polite"></section>
+</main>
+
+<aside id="panel" class="panel" hidden aria-labelledby="panel-title" tabindex="-1">
+  <div class="panel-head">
+    <div>
+      <h2 id="panel-title"></h2>
+      <p id="panel-heading" class="muted small"></p>
+    </div>
+    <button type="button" id="panel-close" class="icon-btn" data-i18n-aria="close" aria-label="Schließen">×</button>
+  </div>
+  <div id="panel-body" class="panel-body"></div>
+</aside>
+<div id="scrim" class="scrim" hidden></div>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p class="small" data-i18n="sourceLine">Quelle: Verordnung (EU) 2024/1689, Amtsblatt der EU. © Europäische Union, EUR-Lex. Rechtsverbindlich ist nur die im Amtsblatt veröffentlichte Fassung.</p>
+    <p class="small footer-links">
+      <a href="/datenschutz" data-i18n="privacy">Datenschutz</a>
+      <a href="/impressum" data-i18n="imprint">Impressum</a>
+      <span data-i18n="openSourceCode">Open Source (MIT)</span>
+    </p>
+  </div>
+</footer>
+<noscript><p class="wrap">Bitte JavaScript aktivieren. / Please enable JavaScript.</p></noscript>
 </body>
 </html>
