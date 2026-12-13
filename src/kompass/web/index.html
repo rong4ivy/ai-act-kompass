@@ -34,12 +34,11 @@
 
 <main class="wrap">
   <nav class="tabs" role="tablist">
-    <button type="button" role="tab" aria-selected="true" class="tab" data-i18n="tabAsk">Fragen</button>
-    <button type="button" role="tab" aria-selected="false" class="tab" disabled>
-      <span data-i18n="tabRisk">Risiko-Check</span> <span class="badge" data-i18n="soon">in Vorbereitung</span>
-    </button>
+    <button type="button" role="tab" id="tab-ask" aria-controls="panel-ask" aria-selected="true" class="tab" data-i18n="tabAsk">Fragen</button>
+    <button type="button" role="tab" id="tab-risk" aria-controls="panel-risk" aria-selected="false" tabindex="-1" class="tab" data-i18n="tabRisk">Risiko-Check</button>
   </nav>
 
+  <section id="panel-ask" role="tabpanel" aria-labelledby="tab-ask">
   <form id="ask-form" class="ask" novalidate>
     <label for="question" class="q-label" data-i18n="questionLabel">Ihre Frage zur KI-Verordnung (EU) 2024/1689</label>
     <textarea id="question" name="question" rows="3" maxlength="2000" required data-i18n-placeholder="placeholder"></textarea>
@@ -56,6 +55,27 @@
 
   <p id="status" class="status" aria-live="polite"></p>
   <section id="result" class="result" hidden aria-live="polite"></section>
+  </section>
+
+  <section id="panel-risk" role="tabpanel" aria-labelledby="tab-risk" hidden>
+    <form id="risk-form" class="ask" novalidate>
+      <label for="description" class="q-label" data-i18n="riskLabel">Beschreiben Sie Ihr KI-System</label>
+      <p class="muted small hint" data-i18n="riskHint"></p>
+      <textarea id="description" rows="6" maxlength="4000" required data-i18n-placeholder="riskPlaceholder"></textarea>
+      <div class="form-row">
+        <span id="risk-counter" class="muted small">0 / 4000</span>
+        <span class="muted small kbd" data-i18n="shortcut">Strg/⌘ + Enter</span>
+        <button id="risk-submit" type="submit" class="primary" data-i18n="riskSubmit">Prüfen</button>
+      </div>
+      <div class="examples">
+        <span class="muted small" data-i18n="examplesTitle">Beispiele</span>
+        <div id="risk-examples" class="chips"></div>
+      </div>
+    </form>
+    <ol id="risk-progress" class="progress" hidden aria-live="polite"></ol>
+    <form id="followup-form" class="followup" hidden novalidate></form>
+    <section id="risk-result" class="result" hidden aria-live="polite"></section>
+  </section>
 </main>
 
 <aside id="panel" class="panel" hidden aria-labelledby="panel-title" tabindex="-1">
