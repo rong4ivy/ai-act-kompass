@@ -1,5 +1,7 @@
 # AI Act Kompass
 
+[![CI](https://github.com/rong4ivy/ai-act-kompass/actions/workflows/ci.yml/badge.svg)](https://github.com/rong4ivy/ai-act-kompass/actions/workflows/ci.yml)
+
 A German-first, bilingual (DE/EN) assistant for the **EU AI Act** (Regulation (EU) 2024/1689).
 It answers questions with **paragraph-level citations** (e.g. `art-50-4` = Art. 50(4)) and refuses to
 answer when the act does not support an answer.
