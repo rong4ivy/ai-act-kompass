@@ -97,6 +97,9 @@ def serve(
 @app.callback()
 def main() -> None:
     """AI Act Kompass."""
+    from kompass.envfile import load_env
+
+    load_env()
 
 
 @app.command()
