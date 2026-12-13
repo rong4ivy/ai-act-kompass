@@ -23,3 +23,14 @@ def test_existing_env_wins(tmp_path, monkeypatch):
 
 def test_missing_file_is_fine(tmp_path):
     load_env(tmp_path / "nope.env")
+
+
+def test_suite_never_sees_a_real_key():
+    import os
+
+    from typer.testing import CliRunner
+
+    from kompass import cli
+
+    CliRunner().invoke(cli.app, ["classify", " "])  # runs the callback that loads .env
+    assert "MISTRAL_API_KEY" not in os.environ
