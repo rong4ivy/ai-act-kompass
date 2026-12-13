@@ -38,3 +38,13 @@ test("pickLang order: query, storage, browser, default en", () => {
 test("STRINGS: both languages have the same keys", () => {
   assert.deepEqual(Object.keys(STRINGS.de).sort(), Object.keys(STRINGS.en).sort());
 });
+
+test("versionNote: amended units get a badge text, unchanged and recitals get none", async () => {
+  const { versionNote } = await import("../../src/kompass/web/answer.js");
+  assert.equal(versionNote({ amended: "inserted", version: "cons-2026-07-27" }, "de"),
+    "Eingefügt durch VO (EU) 2026/1744 (Digital Omnibus)");
+  assert.equal(versionNote({ amended: "replaced", version: "cons-2026-07-27" }, "en"),
+    "Amended by Regulation (EU) 2026/1744 (Digital Omnibus)");
+  assert.equal(versionNote({ amended: null, version: "cons-2026-07-27" }, "en"), null);
+  assert.equal(versionNote({ amended: null, version: "oj-2024" }, "de"), null);
+});

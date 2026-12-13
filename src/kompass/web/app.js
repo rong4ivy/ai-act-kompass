@@ -1,5 +1,5 @@
 // DOM wiring. All model and source text is inserted with textContent — never innerHTML.
-import { segments, parseSSE } from "./answer.js";
+import { segments, parseSSE, versionNote } from "./answer.js";
 import { STRINGS, pickLang } from "./i18n.js";
 import { reportModel, roleLabel, stageLabel } from "./risk.js";
 
@@ -93,7 +93,7 @@ $("#ask-form").addEventListener("submit", async (e) => {
   try {
     const resp = await fetch("/ask", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "Accept-Language": lang },
       body: JSON.stringify({ question, lang: null }),
     });
     if (!resp.ok) {
@@ -209,7 +209,9 @@ async function openPanel(id, primary = lang, opener = null) {
       a.rel = "noopener noreferrer";
       links.append(a);
     }
-    $("#panel-body").replaceChildren(...body, links);
+    const note = versionNote(unit, primary);
+    const badge = note ? [el("p", "amended-badge", note)] : [];
+    $("#panel-body").replaceChildren(...badge, ...body, links);
   } catch {
     $("#panel-body").replaceChildren(el("p", "message warn", t("networkError")));
   }
@@ -296,7 +298,7 @@ async function runClassify(description, answers) {
   try {
     const resp = await fetch("/classify", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "Accept-Language": lang },
       body: JSON.stringify({ description, answers, lang: null }),
     });
     if (!resp.ok) {
@@ -421,11 +423,13 @@ function renderReport(r) {
     const table = el("table", "dates");
     for (const d of r.dates) {
       const tr = el("tr");
-      const when = new Date(`${d.date}T00:00:00`).toLocaleDateString(lang === "de" ? "de-DE" : "en-GB",
-        { day: "numeric", month: "long", year: "numeric" });
+      const fmt = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString(
+        lang === "de" ? "de-DE" : "en-GB", { day: "numeric", month: "long", year: "numeric" });
       const td = el("td");
       td.append(el("span", null, d.what), citeRow(d.citations, r.labels, r.lang));
-      tr.append(el("td", "date", when), td);
+      const dateCell = el("td", "date", fmt(d.date));
+      if (d.original) dateCell.append(el("span", "previously", `${t("previously")} ${fmt(d.original)}`));
+      tr.append(dateCell, td);
       table.append(tr);
     }
     card.append(table, el("p", "muted small", r.dates_note));

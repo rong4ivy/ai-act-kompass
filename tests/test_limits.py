@@ -1,0 +1,140 @@
+import json
+
+import pytest
+from fastapi.testclient import TestClient
+
+from kompass.api import create_app
+from kompass.limits import Limits, MeteredLLM, RateLimiter, SpendTracker, client_ip, cost_eur
+from tests.fakes import FakeLLM, FakeRetriever
+
+
+class Clock:
+    def __init__(self, t=1_765_000_000.0):  # 2025-12-06 UTC
+        self.t = t
+
+    def __call__(self):
+        return self.t
+
+
+def test_rate_limiter_minute_and_day():
+    clock = Clock()
+    rl = RateLimiter(per_minute=10, per_day=100, clock=clock)
+    assert all(rl.hit("1.2.3.4") is None for _ in range(10))
+    assert rl.hit("1.2.3.4") == "minute"
+    assert rl.hit("5.6.7.8") is None  # other clients unaffected
+    for _ in range(9):
+        clock.t += 61
+        assert all(rl.hit("1.2.3.4") is None for _ in range(10))
+    clock.t += 61
+    assert rl.hit("1.2.3.4") == "day"  # 100 used today
+
+
+def test_spend_tracker_caps_and_persists(tmp_path):
+    path = tmp_path / "spend.json"
+    clock = Clock()
+    st = SpendTracker(daily_eur=1.0, monthly_eur=1.5, path=path, clock=clock)
+    assert st.allowed()
+    st.add(0.6)
+    st.add(0.5)
+    assert not st.allowed()  # 1.1 >= 1.0 today
+    again = SpendTracker(daily_eur=1.0, monthly_eur=1.5, path=path, clock=clock)
+    assert not again.allowed()  # survives a restart
+    clock.t += 86_400  # next day: the daily budget resets, the monthly one does not
+    assert again.allowed()
+    again.add(0.5)
+    assert not again.allowed()  # 1.6 >= 1.5 this month
+    assert json.loads(path.read_text())["month_eur"] == pytest.approx(1.6)
+
+
+def test_cost_estimate():
+    assert cost_eur({"prompt_tokens": 1_000_000, "completion_tokens": 0}) == pytest.approx(0.1)
+    assert cost_eur({"prompt_tokens": 0, "completion_tokens": 1_000_000}) == pytest.approx(0.3)
+    assert cost_eur({}) == 0
+
+
+def test_metered_llm_adds_cost(tmp_path):
+    st = SpendTracker(daily_eur=1, monthly_eur=1, path=tmp_path / "s.json", clock=Clock())
+    llm = MeteredLLM(FakeLLM({"answer": "x"}), st)
+    llm.complete_json("s", "u")
+    assert st.state["day_eur"] > 0
+
+
+class Req:
+    def __init__(self, xff=None, host="10.0.0.1"):
+        self.headers = {"x-forwarded-for": xff} if xff else {}
+        self.client = type("C", (), {"host": host})()
+
+
+def test_client_ip_trusts_proxy_only_when_configured():
+    assert client_ip(Req("6.6.6.6, 1.2.3.4"), trust_proxy=False) == "10.0.0.1"
+    assert client_ip(Req("6.6.6.6, 1.2.3.4"), trust_proxy=True) == "1.2.3.4"
+    assert client_ip(Req(None), trust_proxy=True) == "10.0.0.1"
+
+
+def app_with(tmp_path, llm=None, **kw):
+    limits = Limits(rate=RateLimiter(**kw.get("rate", {})),
+                    spend=SpendTracker(daily_eur=kw.get("daily", 2.0), monthly_eur=20.0,
+                                       path=tmp_path / "spend.json"),
+                    trust_proxy=False)
+    llm = llm or FakeLLM({"answer": "x", "citations": [], "unsupported": True})
+    return TestClient(create_app(FakeRetriever([]), None, llm, limits=limits)), llm
+
+
+def test_body_too_large(tmp_path, fixture_corpus):
+    c, _ = app_with(tmp_path)
+    r = c.post("/ask", content=b'{"question": "' + b"x" * 17_000 + b'"}',
+               headers={"content-type": "application/json"})
+    assert r.status_code == 413
+
+
+def test_rate_limited_localized(tmp_path):
+    c, _ = app_with(tmp_path, rate={"per_minute": 1, "per_day": 100})
+    c.post("/classify", json={"description": "", "lang": "de"})
+    r = c.post("/classify", json={"description": "x", "lang": "de"},
+               headers={"accept-language": "de"})
+    assert r.status_code == 429 and "Anfragen" in r.json()["detail"]
+    r = c.post("/classify", json={"description": "x"}, headers={"accept-language": "en-GB"})
+    assert r.status_code == 429 and "requests" in r.json()["detail"]
+
+
+def test_spend_cap_refuses_before_llm_call(tmp_path):
+    llm = FakeLLM({"answer": "x"})
+    c, _ = app_with(tmp_path, llm=llm, daily=0.0)
+    r = c.post("/ask", json={"question": "Was ist ein KI-System?"},
+               headers={"accept-language": "de"})
+    assert r.status_code == 503 and "Kapazität" in r.json()["detail"]
+    assert llm.calls == []
+
+
+def test_unit_and_health_not_rate_limited(tmp_path, fixture_corpus):
+    limits = Limits(rate=RateLimiter(per_minute=1, per_day=1),
+                    spend=SpendTracker(1, 1, tmp_path / "s.json"), trust_proxy=False)
+    c = TestClient(create_app(FakeRetriever([]), fixture_corpus, FakeLLM({}), limits=limits))
+    assert all(c.get("/health").status_code == 200 for _ in range(3))
+    assert all(c.get("/unit/art-6-2").status_code == 200 for _ in range(3))
+
+
+def test_limit_responses_carry_security_headers(tmp_path):
+    c, _ = app_with(tmp_path, daily=0.0)
+    r = c.post("/ask", json={"question": "x"})
+    assert r.status_code == 503 and "Content-Security-Policy" in r.headers
+
+
+def test_serve_enables_limits(monkeypatch):
+    from typer.testing import CliRunner
+
+    from kompass import cli
+
+    seen = {}
+    monkeypatch.setattr(cli, "_load", lambda rerank: (FakeRetriever([]), None))
+    monkeypatch.setattr(cli, "_llm", lambda: FakeLLM({}))
+    monkeypatch.setattr("uvicorn.run", lambda app, **kw: seen.update(app=app, **kw))
+    monkeypatch.setenv("KOMPASS_SPEND_FILE", "/nonexistent-dir-for-test/spend.json")
+    import kompass.api
+
+    created = {}
+    real = kompass.api.create_app
+    monkeypatch.setattr(kompass.api, "create_app",
+                        lambda *a, **kw: created.update(kw) or real(*a, **kw))
+    CliRunner().invoke(cli.app, ["serve"])
+    assert isinstance(created.get("limits"), Limits)

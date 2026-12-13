@@ -34,3 +34,16 @@ def test_fetch_rejects_non_xhtml(tmp_path):
 
 def test_cellar_url_uses_https():
     assert CELLAR_URL.startswith("https://")
+
+
+def test_fetch_consolidated_version(tmp_path):
+    from kompass.fetch import CONSOLIDATED_URL
+
+    def handler(request):
+        assert str(request.url) == CONSOLIDATED_URL
+        return httpx.Response(200, content=b"<html>c</html>",
+                              headers={"content-type": "application/xhtml+xml"})
+
+    path = fetch_act("en", tmp_path, client=_client(handler), consolidated=True)
+    assert path.name == "aiact_en_cons.xhtml"
+    assert CONSOLIDATED_URL.endswith("/02024R1689-20260727")

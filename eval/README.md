@@ -6,7 +6,15 @@
 **Draft gold labels: Rong verifies every item.** The full evaluation set (about 100 Q&A items, about
 40 risk scenarios, confidence intervals, ablations) comes in Plan 5.
 
-### Seed baseline, 12 Dec 2026 (unverified labels, n = 12, so no confidence claims)
+### Seed baseline on the consolidated text, 13 Dec 2026 (unverified labels, n = 12)
+
+After switching the corpus to the consolidated version (Digital Omnibus included): BM25 + e5, RRF:
+**recall@8 0.750, MRR 0.496**, unchanged from the 2024 corpus. One gold label moved with the text:
+Art. 4 now has paragraphs, so the AI-literacy item's gold is `art-4-1` instead of `art-4`. New misses
+pattern: "Was ist ein KI-System?" now loses Art. 3(1) to the new Art. 75 units on AI-system
+supervision.
+
+### Seed baseline, 12 Dec 2026 (2024 corpus) (unverified labels, n = 12, so no confidence claims)
 
 | Configuration | recall@8 | MRR |
 |---|---|---|
@@ -58,6 +66,9 @@ The miss is the spam filter. With follow-up questions answered "unknown", the mo
 check at "unclear"; answered with nothing, the same scenario came out "minimal" in a manual run.
 The error goes in the safe direction (no unsupported all-clear), but run-to-run variance at
 temperature 0 is real. Plan 5 measures it with repeated runs.
+
+Re-run on the consolidated corpus (Omnibus dates and anchors), 13 Dec 2026: unchanged, 7/8 with the
+same spam-filter miss.
 
 ### Fixes from the first live runs
 

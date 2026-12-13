@@ -81,3 +81,42 @@ def test_sibling_expansion_adds_rest_of_article(fixture_corpus):
     assert len(siblings) <= 6
     assert all(fixture_corpus.get(s, "en").parent_id is not None for s in siblings)
     assert len({h.id for h in hits}) == len(hits)
+
+
+def _dates_corpus():
+    from kompass.corpus import Corpus
+    from kompass.models import Unit
+
+    def units(lg):
+        return [Unit(id="art-6-2", lang=lg, kind="paragraph", label="2.", text="high-risk"),
+                Unit(id="art-111", lang=lg, kind="article", label="Article 111", text=""),
+                Unit(id="art-111-4", lang=lg, kind="paragraph", label="4.", parent_id="art-111",
+                     text="by 2 Dec 2026"),
+                Unit(id="art-113", lang=lg, kind="article", label="Article 113", text="apply"),
+                Unit(id="art-113-pt-c", lang=lg, kind="point", label="(c)", parent_id="art-113",
+                     text="Chapter III shall apply from:"),
+                Unit(id="art-113-pt-c-i", lang=lg, kind="point", label="(i)",
+                     parent_id="art-113-pt-c", text="2 December 2027 as regards Annex III")]
+    return Corpus.from_units({"en": units("en"), "de": units("de")})
+
+
+@pytest.mark.parametrize("q,lang", [
+    ("Ab wann gelten die Pflichten für Hochrisiko-KI-Systeme?", "de"),
+    ("Bis wann muss ich das umsetzen?", "de"),
+    ("Welche Fristen gelten?", "de"),
+    ("From when do the high-risk obligations apply?", "en"),
+    ("What is the deadline for marking?", "en"),
+])
+def test_date_questions_get_the_application_provisions(q, lang):
+    c = _dates_corpus()
+    r = Retriever(c, {"en": FixedBM25(["art-6-2"]), "de": FixedBM25(["art-6-2"])},
+                  FixedDense([("art-6-2", "en")]))
+    hits = {h.id: h.via for h in r.search(q, lang, k=8)}
+    assert hits["art-113-pt-c-i"] == "rule" and hits["art-111-4"] == "rule"
+
+
+def test_other_questions_get_no_date_provisions():
+    c = _dates_corpus()
+    r = Retriever(c, {"en": FixedBM25(["art-6-2"]), "de": FixedBM25(["art-6-2"])},
+                  FixedDense([("art-6-2", "en")]))
+    assert "art-113" not in {h.id for h in r.search("Is a chatbot high-risk?", "en", k=8)}

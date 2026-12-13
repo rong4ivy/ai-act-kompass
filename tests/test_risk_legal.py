@@ -53,7 +53,7 @@ def cites(items):
 
 def test_high_risk_provider_obligations():
     got = cites(obligations("high_risk", [], "provider", Facts(), "en"))
-    assert {"art-16", "art-9-1", "art-43-1", "art-49-1", "art-72-1", "art-4"} <= got
+    assert {"art-16", "art-9-1", "art-43-1", "art-49-1", "art-72-1", "art-4-1"} <= got
 
 
 def test_high_risk_deployer_fria_only_for_decisions_about_people():
@@ -70,7 +70,7 @@ def test_high_risk_deployer_fria_only_for_decisions_about_people():
 def test_ai_literacy_always(category, role):
     if category == "prohibited":
         return  # nothing to comply with: the practice must stop
-    assert "art-4" in cites(obligations(category, [], role, Facts(), "en"))
+    assert "art-4-1" in cites(obligations(category, [], role, Facts(), "en"))
 
 
 def test_deepfake_deployer():
@@ -93,13 +93,57 @@ def dates_for(category, facts=None, transp=()):
     return {d["date"]: d for d in dates(category, list(transp), facts or Facts(), "en")}
 
 
-def test_dates():
+def test_dates_follow_the_omnibus():
     hr = dates_for("high_risk")
-    assert hr["2026-08-02"]["version"] == "oj-2024"
-    assert "2027-08-02" in dates_for("high_risk", Facts(safety_component_or_annex_i_product=True))
-    assert "2025-02-02" in dates_for("prohibited")
-    assert "2026-08-02" in dates_for("transparency", transp=["art-50-1"])
+    assert hr["2027-12-02"]["original"] == "2026-08-02"  # Annex III, Art. 113(c)(i) as amended
+    assert hr["2027-12-02"]["citations"] == ["art-113-pt-c-i"]
+    assert "2026-08-02" not in hr
+    a1 = dates_for("high_risk", Facts(safety_component_or_annex_i_product=True))
+    assert a1["2028-08-02"]["original"] == "2027-08-02"
+    assert dates_for("prohibited")["2025-02-02"]["original"] is None
+    tr = dates_for("transparency", transp=["art-50-1"])
+    assert tr["2026-08-02"]["original"] is None and "2026-12-02" not in tr
     assert "2025-08-02" in dates_for("minimal", Facts(is_gpai_model=True))
+    for rows in (hr, a1, tr):
+        assert all(r["version"] == "cons-2026-07-27" for r in rows.values())
+
+
+def test_marking_grace_period_for_systems_already_on_the_market():
+    tr = dates_for("transparency", transp=["art-50-2"])
+    assert tr["2026-12-02"]["citations"] == ["art-111-4"]
+
+
+def test_new_prohibitions_date_only_when_cited():
+    rows = dates("prohibited", [], Facts(), "de", prohibited_citations=["art-5-1-ba"])
+    new = [r for r in rows if r["date"] == "2026-12-02"]
+    assert len(new) == 1 and "art-113-pt-a" in new[0]["citations"]
+    assert all(r["date"] != "2026-12-02" for r in dates("prohibited", [], Facts(), "de",
+                                                         prohibited_citations=["art-5-1-f"]))
+
+
+def test_literacy_text_is_the_amended_art_4():
+    def literacy(lang):
+        groups = obligations("minimal", [], "provider", Facts(), lang)
+        (grp,) = [g for g in groups if g["role"] == "all"]
+        return grp
+
+    grp = literacy("de")
+    assert "Maßnahmen" in grp["items"][0]["text"] and grp["items"][0]["citations"] == ["art-4-1"]
+    grp = literacy("en")
+    assert "take measures" in grp["items"][0]["text"].lower()
+
+
+def test_anchors_include_omnibus_provisions():
+    for uid in ("art-5-1-ba", "art-5-1-bb", "art-5-1a", "art-5-1b"):
+        assert uid in ANCHORS["prohibited"]
+    for uid in ("art-6-1a", "art-6-1b", "art-6-1c"):
+        assert uid in ANCHORS["high_risk"]
+
+
+def test_dates_note_names_the_version():
+    from kompass.risk.legal import DATES_NOTE
+
+    assert "2026/1744" in DATES_NOTE["de"] and "2026/1744" in DATES_NOTE["en"]
 
 
 @pytest.mark.skipif(not BUILT, reason="corpus not built")

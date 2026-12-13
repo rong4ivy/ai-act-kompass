@@ -1,0 +1,17 @@
+# HTTPS certificates are obtained automatically once DNS points at this server.
+www.aiactkompass.eu {
+	redir https://aiactkompass.eu{uri} permanent
+}
+
+aiactkompass.eu {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+	# No access log: the service promises not to store questions, and IPs are personal data.
+	reverse_proxy kompass:8000 {
+		flush_interval -1
+	}
+}

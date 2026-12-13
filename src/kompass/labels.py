@@ -78,9 +78,13 @@ def display_label(uid: str, lang: Lang) -> str:
     raise ValueError(f"unknown unit id {uid!r}")
 
 
+CONSOLIDATED_CELEX = "02024R1689-20260727"  # the served version (Digital Omnibus included)
+
+
 def eurlex_url(uid: str, lang: Lang) -> str:
     kind, rest = uid.split("-", 1)
     top = rest.split("-")[0]
     anchor = {"art": f"art_{top}", "annex": f"anx_{top.upper()}", "recital": f"rct_{top}"}[kind]
+    celex = "32024R1689" if kind == "recital" else CONSOLIDATED_CELEX
     return (f"https://eur-lex.europa.eu/legal-content/{lang.upper()}/TXT/"
-            f"?uri=CELEX:32024R1689#{anchor}")
+            f"?uri=CELEX:{celex}#{anchor}")

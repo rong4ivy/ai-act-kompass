@@ -30,7 +30,7 @@ export const STRINGS = {
     openSource: "Quelle öffnen",
     eurlex: "Auf EUR-Lex öffnen",
     langName: { de: "Deutsch", en: "Englisch" },
-    sourceLine: "Quelle: Verordnung (EU) 2024/1689, Amtsblatt der EU. © Europäische Union, EUR-Lex. Rechtsverbindlich ist nur die im Amtsblatt veröffentlichte Fassung.",
+    sourceLine: "Quelle: Verordnung (EU) 2024/1689 in der konsolidierten Fassung vom 27.07.2026 (inkl. Änderungen durch VO (EU) 2026/1744, „Digital Omnibus“); Erwägungsgründe aus dem Amtsblatt 2024. © Europäische Union, EUR-Lex. Rechtsverbindlich sind nur die im Amtsblatt veröffentlichten Rechtsakte.",
     openSourceCode: "Open Source (MIT)",
     riskLabel: "Beschreiben Sie Ihr KI-System",
     riskHint: "Wofür wird es eingesetzt, wer nutzt es, welche Daten verarbeitet es, wen betreffen die Ergebnisse? Entwickeln Sie es selbst oder setzen Sie es ein?",
@@ -50,6 +50,7 @@ export const STRINGS = {
     reportAssumptions: "Annahmen",
     reportGpai: "Hinweis zu KI-Modellen mit allgemeinem Verwendungszweck",
     resultFor: "Ergebnis",
+    previously: "bisher",
   },
   en: {
     tagline: "Questions about the EU AI Act – answered with sources",
@@ -80,7 +81,7 @@ export const STRINGS = {
     openSource: "Open source text",
     eurlex: "Open on EUR-Lex",
     langName: { de: "German", en: "English" },
-    sourceLine: "Source: Regulation (EU) 2024/1689, Official Journal of the EU. © European Union, EUR-Lex. Only the version published in the Official Journal is authentic.",
+    sourceLine: "Source: Regulation (EU) 2024/1689, consolidated version of 27 July 2026 (incl. amendments by Regulation (EU) 2026/1744, the 'Digital Omnibus'); recitals from the 2024 Official Journal. © European Union, EUR-Lex. Only the acts published in the Official Journal are legally binding.",
     openSourceCode: "Open source (MIT)",
     riskLabel: "Describe your AI system",
     riskHint: "What is it used for, who uses it, what data does it process, whom do its results affect? Do you develop it or use it?",
@@ -100,6 +101,7 @@ export const STRINGS = {
     reportAssumptions: "Assumptions",
     reportGpai: "Note on general-purpose AI models",
     resultFor: "Result",
+    previously: "previously",
   },
 };
 

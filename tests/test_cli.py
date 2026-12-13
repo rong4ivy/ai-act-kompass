@@ -58,3 +58,14 @@ def test_classify_command_rejects_empty(monkeypatch, fixture_corpus):
     monkeypatch.setattr(cli, "_llm", lambda: None)
     r = CliRunner().invoke(cli.app, ["classify", "  ", "--lang", "en"])
     assert r.exit_code == 2
+
+
+def test_index_builds_from_committed_corpus(monkeypatch, tmp_path, fixture_corpus):
+    seen = {}
+    fixture_corpus.save(tmp_path / "corpus")
+    monkeypatch.setattr(cli, "_build_indexes", lambda corpus, index_dir: seen.update(
+        n=len(corpus.ids), dir=index_dir))
+    r = CliRunner().invoke(cli.app, ["index", "--corpus-dir", str(tmp_path / "corpus"),
+                                     "--index-dir", str(tmp_path / "idx")])
+    assert r.exit_code == 0, r.output
+    assert seen == {"n": len(fixture_corpus.ids), "dir": tmp_path / "idx"}

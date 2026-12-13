@@ -26,7 +26,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.5", "httpx>=0.27"]
+dev = ["pytest>=8", "ruff>=0.5", "httpx>=0.27", "pyyaml>=6"]
 
 [project.scripts]
 kompass = "kompass.cli:app"
@@ -42,6 +42,9 @@ addopts = "-m 'not slow'"
 [tool.ruff]
 line-length = 100
 src = ["src", "tests"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/test_parse_cons.py" = ["E501"]  # inline XHTML snippets
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]

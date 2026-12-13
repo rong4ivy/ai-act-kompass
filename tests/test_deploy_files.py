@@ -1,0 +1,39 @@
+"""Static checks of the deployment files: the properties that matter for safety."""
+
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_dockerfile_runs_as_non_root_without_secrets():
+    df = (ROOT / "Dockerfile").read_text()
+    assert "\nUSER " in df and "USER root" not in df.split("\nUSER ")[-1]
+    assert "MISTRAL_API_KEY" not in df
+    assert "HF_HUB_OFFLINE=1" in df  # no model downloads at runtime
+    assert "kompass index" in df
+    ignore = (ROOT / ".dockerignore").read_text().split()
+    assert {".env", ".venv", "data/raw", ".git"} <= set(ignore)
+
+
+def test_compose_keeps_key_out_of_the_image_and_trusts_only_caddy():
+    compose = yaml.safe_load((ROOT / "deploy/compose.yaml").read_text())
+    app = compose["services"]["kompass"]
+    assert app["env_file"] == [".env"]
+    assert app["environment"]["KOMPASS_TRUST_PROXY"] == "1"
+    assert "ports" not in app  # only reachable through Caddy
+    assert compose["services"]["caddy"]["ports"] == ["80:80", "443:443", "443:443/udp"]
+
+
+def test_caddy_streams_and_sets_hsts():
+    caddy = (ROOT / "deploy/Caddyfile").read_text()
+    assert "aiactkompass.eu" in caddy and "www.aiactkompass.eu" in caddy
+    assert "flush_interval -1" in caddy  # server-sent events must not be buffered
+    assert "Strict-Transport-Security" in caddy
+
+
+def test_ci_runs_lint_and_both_test_suites():
+    ci = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())
+    steps = " ".join(str(s.get("run", "")) for s in ci["jobs"]["test"]["steps"])
+    assert "ruff check" in steps and "pytest" in steps and "npm test" in steps

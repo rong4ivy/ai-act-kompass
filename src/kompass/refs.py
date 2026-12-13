@@ -67,7 +67,7 @@ RELATIVE = {
 }
 
 
-def extract_refs(text: str, lang: str, article: int | None) -> list[str]:
+def extract_refs(text: str, lang: str, article: int | str | None) -> list[str]:
     """Return candidate unit IDs referenced in `text`, in order of appearance, de-duplicated.
 
     `article` is the number of the article containing `text`, used for relative references

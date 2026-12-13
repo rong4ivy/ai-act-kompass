@@ -259,3 +259,10 @@ button.secondary {
 .dates td { padding: 0.35rem 0.5rem 0.35rem 0; vertical-align: top; border-bottom: 1px solid var(--border); }
 .dates td.date { white-space: nowrap; font-weight: 600; width: 1%; }
 .disclaimer { margin-top: 1.2rem; color: var(--muted); border-top: 1px solid var(--border); padding-top: 0.8rem; }
+
+.amended-badge {
+  display: inline-block; margin: 0 0 0.6rem; padding: 0.15rem 0.55rem; font-size: 0.8rem;
+  font-weight: 600; border-radius: 999px; background: color-mix(in srgb, var(--accent) 15%, transparent);
+  color: var(--text);
+}
+.dates .previously { display: block; font-weight: 400; font-size: 0.8rem; color: var(--muted); text-decoration: line-through; }

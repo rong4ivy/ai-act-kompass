@@ -28,9 +28,12 @@ def test_display_label(uid, de, en):
     assert display_label(uid, "en") == en
 
 
+CONS = "?uri=CELEX:02024R1689-20260727"
+
+
 def test_eurlex_url():
-    assert eurlex_url("annex-iii-4-a", "de").endswith("/DE/TXT/?uri=CELEX:32024R1689#anx_III")
-    assert eurlex_url("art-50-4", "en").endswith("/EN/TXT/?uri=CELEX:32024R1689#art_50")
+    assert eurlex_url("annex-iii-4-a", "de").endswith(f"/DE/TXT/{CONS}#anx_III")
+    assert eurlex_url("art-50-4", "en").endswith(f"/EN/TXT/{CONS}#art_50")
     assert eurlex_url("recital-27", "en").endswith("#rct_27")
 
 
@@ -43,3 +46,11 @@ def test_every_real_id_has_a_label():
         for lang in ("de", "en"):
             label = display_label(uid, lang)
             assert label and "None" not in label, uid
+
+
+def test_eurlex_links_point_to_served_version():
+    from kompass.labels import eurlex_url
+
+    assert "CELEX:02024R1689-20260727" in eurlex_url("art-5-1-ba", "de")
+    assert eurlex_url("art-5-1-ba", "de").endswith("#art_5")
+    assert "CELEX:32024R1689" in eurlex_url("recital-27", "en")

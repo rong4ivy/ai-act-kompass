@@ -152,3 +152,10 @@ def test_prompt_forbids_concluding_absence_of_obligation():
     from kompass.qa import SYSTEM
 
     assert "Never conclude that an obligation does not exist" in SYSTEM
+
+
+def test_prompt_names_the_version():
+    from kompass.qa import SYSTEM
+
+    assert "consolidated version of 27 July 2026" in SYSTEM
+    assert "2026/1744" in SYSTEM

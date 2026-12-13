@@ -26,6 +26,9 @@ INPUT_ERROR = {
 
 SYSTEM = """You answer questions about the EU AI Act (Regulation (EU) 2024/1689) for product \
 managers and developers.
+The sources are the consolidated version of 27 July 2026, which includes the amendments by \
+Regulation (EU) 2026/1744 (Digital Omnibus on AI); recitals are from the original 2024 text. When \
+you state a date or deadline, say that it is per this consolidated version.
 Rules:
 - Answer only from the sources given inside <source> tags. Do not use outside knowledge.
 - After each claim, cite the supporting source as [unit-id], using only ids of the given sources.

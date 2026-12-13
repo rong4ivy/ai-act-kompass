@@ -14,10 +14,12 @@ DATA = Path("data")
 
 @app.command()
 def fetch(dest: Path = DATA / "raw") -> None:
-    """Download the AI Act (EN and DE) from the Publications Office."""
+    """Download the AI Act (EN and DE) from the Publications Office: the Official Journal text
+    (for recitals) and the official consolidated version (articles and annexes)."""
     for lang in ("en", "de"):
-        path = fetch_act(lang, dest)
-        typer.echo(f"{lang}: {path} ({path.stat().st_size:,} bytes)")
+        for consolidated in (False, True):
+            path = fetch_act(lang, dest, consolidated=consolidated)
+            typer.echo(f"{lang}: {path} ({path.stat().st_size:,} bytes)")
 
 
 EURLEX = "https://eur-lex.europa.eu/eli/reg/2024/1689/oj"
@@ -152,7 +154,8 @@ def _print_report(r: dict, label) -> None:
     if r["dates"]:
         typer.echo("")
         for d in r["dates"]:
-            typer.echo(f"{d['date']}  {d['what']} ({cites(d['citations'])})")
+            was = f" [previously {d['original']}]" if d.get("original") else ""
+            typer.echo(f"{d['date']}{was}  {d['what']} ({cites(d['citations'])})")
     typer.echo(f"\n{r['dates_note']}")
     for a in r["assumptions"]:
         typer.echo(f"* {a}")
@@ -184,10 +187,13 @@ def serve(
     """Run the web service (default without reranker: see eval/README.md)."""
     import uvicorn
 
-    from kompass.api import create_app
+    from kompass import api
+    from kompass.limits import Limits
 
     retriever, corpus = _load(rerank)
-    uvicorn.run(create_app(retriever, corpus, _llm()), host=host, port=port, access_log=False)
+    app_ = api.create_app(retriever, corpus, _llm(), limits=Limits.from_env())
+    uvicorn.run(app_, host=host, port=port, access_log=False,
+                proxy_headers=False)  # client IPs are handled by kompass.limits.client_ip
 
 
 @app.callback()
@@ -216,6 +222,14 @@ def build(
     if corpus_only:
         return
     _build_indexes(corpus, index_dir)
+
+
+@app.command()
+def index(corpus_dir: Path = DATA / "corpus", index_dir: Path = DATA / "index") -> None:
+    """Build the search indexes from an existing corpus (no raw download needed)."""
+    from kompass.corpus import Corpus
+
+    _build_indexes(Corpus.load(corpus_dir), index_dir)
 
 
 def _build_indexes(corpus, index_dir: Path) -> None:
