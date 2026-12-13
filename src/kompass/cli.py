@@ -79,6 +79,21 @@ def eval_seed(
     typer.echo(f"n={m['n']}  recall@8={m['recall@8']:.3f}  mrr={m['mrr']:.3f}")
 
 
+@app.command()
+def serve(
+    host: str = "127.0.0.1",
+    port: int = 8000,
+    rerank: bool = typer.Option(False, "--rerank/--no-rerank"),
+) -> None:
+    """Run the web service (default without reranker: see eval/README.md)."""
+    import uvicorn
+
+    from kompass.api import create_app
+
+    retriever, corpus = _load(rerank)
+    uvicorn.run(create_app(retriever, corpus, _llm()), host=host, port=port, access_log=False)
+
+
 @app.callback()
 def main() -> None:
     """AI Act Kompass."""

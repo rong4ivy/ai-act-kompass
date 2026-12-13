@@ -3,6 +3,7 @@
 import logging
 import re
 import time
+from collections.abc import Iterator
 
 from kompass.corpus import Corpus
 from kompass.lang import detect_lang
@@ -48,28 +49,49 @@ def build_prompt(question: str, ids: list[str], corpus: Corpus, lang: str) -> tu
     return SYSTEM + LANG_RULE[lang], f"{sources}\n\n<question>{_data(question)}</question>"
 
 
-def answer(question: str, retriever, corpus: Corpus, llm: LLM, lang: str | None = None,
-           k: int = 8) -> Answer:
+def prepare(question: str, lang: str | None) -> tuple[str, str]:
+    """Normalise and validate the question; return (question, lang). Raises ValueError with a
+    user-facing message in the question's language."""
     q = (question or "").strip()
-    lang = lang or detect_lang(q)
+    lang = lang if lang in ABSTAIN else detect_lang(q)
     if not q or len(q) > MAX_CHARS:
         raise ValueError(INPUT_ERROR[lang])
+    return q, lang
 
+
+def answer_stream(question: str, retriever, corpus: Corpus, llm: LLM, lang: str,
+                  k: int = 8) -> Iterator[tuple[str, dict]]:
+    """Yield ("stage", {...}) progress events, then one ("answer", Answer fields).
+
+    `question` must already be validated by `prepare`. Only the final, validated answer is
+    emitted; one metadata-only log record is written when it is complete.
+    """
     start = time.perf_counter()
     meta = {"lang": lang, "prompt_tokens": 0, "completion_tokens": 0, "cited": [],
             "dropped": [], "abstained": True, "error_type": None}
-    retrieved = [h.id for h in retriever.search(q, lang, k=k)]
+    yield "stage", {"stage": "retrieving"}
+    retrieved = [h.id for h in retriever.search(question, lang, k=k)]
     meta["retrieved"] = retrieved
 
     result = Answer(question_lang=lang, text=ABSTAIN[lang], citations=[], abstained=True,
                     retrieved=retrieved)
     if retrieved:
-        result = _generate(q, retrieved, corpus, llm, lang, meta, result)
+        yield "stage", {"stage": "generating"}
+        result = _generate(question, retrieved, corpus, llm, lang, meta, result)
 
     meta["latency_ms"] = round((time.perf_counter() - start) * 1000)
     meta["abstained"] = result.abstained
     log.info("qa", extra=meta)
-    return result
+    yield "answer", result.model_dump()
+
+
+def answer(question: str, retriever, corpus: Corpus, llm: LLM, lang: str | None = None,
+           k: int = 8) -> Answer:
+    q, lang = prepare(question, lang)
+    for event, data in answer_stream(q, retriever, corpus, llm, lang, k):
+        if event == "answer":
+            return Answer(**data)
+    raise RuntimeError("answer_stream ended without an answer")  # pragma: no cover
 
 
 def _generate(q, retrieved, corpus, llm, lang, meta, fallback: Answer) -> Answer:

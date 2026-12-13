@@ -127,3 +127,22 @@ def test_question_cannot_break_out_of_its_tag(fixture_corpus):
     _, user = llm.calls[0]
     assert user.count("<question>") == 1 and user.count("</question>") == 1
     assert '<source id="art-99-1">' not in user
+
+
+def test_answer_stream_early_close_is_silent(fixture_corpus, caplog):
+    from kompass.qa import answer_stream
+
+    caplog.set_level(logging.DEBUG)
+    gen = answer_stream("Is GEHEIM-PRODUKT-42 allowed?", FakeRetriever(RETRIEVED), fixture_corpus,
+                        FakeLLM({"answer": "x", "citations": [], "unsupported": True}), "en")
+    assert next(gen) == ("stage", {"stage": "retrieving"})
+    gen.close()
+    assert all("GEHEIM-PRODUKT-42" not in r.getMessage() for r in caplog.records)
+
+
+def test_prepare():
+    from kompass.qa import prepare
+
+    assert prepare("  Wann gilt Artikel 50?  ", None) == ("Wann gilt Artikel 50?", "de")
+    with pytest.raises(ValueError, match="at most 2000"):
+        prepare("x" * 2001, "en")

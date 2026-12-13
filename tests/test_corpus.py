@@ -47,3 +47,10 @@ def test_save_load_roundtrip(corpus, tmp_path):
     again = Corpus.load(tmp_path)
     assert again.ids == corpus.ids
     assert again.get("art-50-4", "de") == corpus.get("art-50-4", "de")
+
+
+def test_full_text_includes_descendants(corpus):
+    t = corpus.full_text("art-6-1", "en")
+    assert t.startswith(corpus.get("art-6-1", "en").text)
+    assert "\n(a) the AI system is intended" in t and "\n(b) " in t
+    assert corpus.full_text("art-4", "en") == corpus.get("art-4", "en").text
