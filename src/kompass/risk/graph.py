@@ -139,7 +139,9 @@ def compile_report(state: dict) -> dict:
     return Report(
         lang=lang, category=category, facts=facts, checks=checks,
         obligations=obligations(category, transparency, facts.role, facts, lang),
-        dates=dates(category, transparency, facts, lang), dates_note=DATES_NOTE[lang],
+        dates=dates(category, transparency, facts, lang,
+                    prohibited_citations=by_name["prohibited"].citations),
+        dates_note=DATES_NOTE[lang],
         gpai_note=gpai_note, assumptions=list(dict.fromkeys(assumptions)),
         disclaimer=DISCLAIMER[lang],
     ).model_dump()

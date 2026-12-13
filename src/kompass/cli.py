@@ -154,7 +154,8 @@ def _print_report(r: dict, label) -> None:
     if r["dates"]:
         typer.echo("")
         for d in r["dates"]:
-            typer.echo(f"{d['date']}  {d['what']} ({cites(d['citations'])})")
+            was = f" [previously {d['original']}]" if d.get("original") else ""
+            typer.echo(f"{d['date']}{was}  {d['what']} ({cites(d['citations'])})")
     typer.echo(f"\n{r['dates_note']}")
     for a in r["assumptions"]:
         typer.echo(f"* {a}")

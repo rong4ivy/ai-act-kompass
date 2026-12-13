@@ -62,7 +62,7 @@ def test_full_run_category_transparency_with_cited_prohibited_check(fixture_corp
     report = events[-1][1]
     assert report["category"] == "transparency"
     cites = {c for g in report["obligations"] for it in g["items"] for c in it["citations"]}
-    assert "art-50-1" in cites and "art-4" in cites
+    assert "art-50-1" in cites and "art-4-1" in cites
     assert "2026-08-02" in {d["date"] for d in report["dates"]}
     assert "Digital Omnibus" in report["dates_note"]
     assert report["disclaimer"].startswith("Automatische Ersteinschätzung")
@@ -131,3 +131,16 @@ def test_prepare_risk_rejects(desc, answers, msg):
 def test_prepare_risk_detects_lang():
     assert prepare_risk("  Our tool screens job applicants.  ", None, None) == (
         "Our tool screens job applicants.", [], "en")
+
+
+def test_compile_report_shows_new_prohibition_date():
+    from kompass.risk.graph import compile_report
+    from kompass.risk.models import CheckResult, Facts
+
+    state = {"lang": "en", "facts": Facts(), "checks": {
+        "scope": CheckResult(check="scope", verdict="in_scope", citations=["art-2-1"]),
+        "prohibited": CheckResult(check="prohibited", verdict="prohibited",
+                                  citations=["art-5-1-ba"])}}
+    report = compile_report(state)
+    assert report["category"] == "prohibited"
+    assert "2026-12-02" in {d["date"] for d in report["dates"]}

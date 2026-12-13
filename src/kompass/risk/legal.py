@@ -2,13 +2,14 @@
 category and role, and application dates.
 
 Kept in code (not generated) because it is the most liability-sensitive part of the report.
-Every line cites the provision it paraphrases. Dates follow Art. 113 of the original text
-(OJ L, 12.7.2024); Digital Omnibus amendments are added in Plan 4.
+Every line cites the provision it paraphrases. Dates follow Art. 113 and Art. 111 as amended by
+Regulation (EU) 2026/1744 (Digital Omnibus on AI, OJ L 24.7.2026), i.e. the consolidated version of
+27 July 2026; `original` keeps the date of the 2024 text where the Omnibus moved it.
 """
 
 from kompass.risk.models import CheckResult, Facts
 
-VERSION = "oj-2024"
+VERSION = "cons-2026-07-27"
 
 
 def _span(prefix: str, letters: str) -> list[str]:
@@ -29,9 +30,11 @@ ANCHORS: dict[str, list[str]] = {
     "scope": ["art-3-pt-1", "art-3-pt-3", "art-3-pt-4", "art-2-1", "art-2-1-a", "art-2-1-b",
               "art-2-1-c", "art-2-2", "art-2-3", "art-2-4", "art-2-6", "art-2-8", "art-2-10",
               "art-2-12"],
-    "prohibited": ["art-5-1", *_span("art-5-1", "abcdefgh"), "art-5-1-h-i", "art-5-1-h-ii",
-                   "art-5-1-h-iii"],
-    "high_risk": ["art-6-1", "art-6-1-a", "art-6-1-b", "art-6-2", "art-6-3", "art-6-3-a",
+    "prohibited": ["art-5-1", "art-5-1-a", "art-5-1-b", "art-5-1-ba", "art-5-1-bb",
+                   *_span("art-5-1", "cdefgh"), "art-5-1-h-i", "art-5-1-h-ii", "art-5-1-h-iii",
+                   "art-5-1a", "art-5-1b"],
+    "high_risk": ["art-6-1", "art-6-1-a", "art-6-1-b", "art-6-1a", "art-6-1b", "art-6-1c",
+                  "art-6-2", "art-6-3", "art-6-3-a",
                   "art-6-3-b", "art-6-3-c", "art-6-3-d", "annex-i", *ANCHOR_HIGH_RISK_ANNEX_III],
     "transparency": ["art-50-1", "art-50-2", "art-50-3", "art-50-4"],
 }
@@ -65,10 +68,12 @@ def _item(de: str, en: str, citations: list[str], lang: str) -> dict:
     return {"text": de if lang == "de" else en, "citations": citations}
 
 
-LITERACY = ("Für ausreichende KI-Kompetenz des Personals sorgen, das das System betreibt oder "
-            "nutzt.",
-            "Ensure a sufficient level of AI literacy among staff who operate or use the system.",
-            ["art-4"])
+LITERACY = ("Maßnahmen ergreifen, um die KI-Kompetenz des Personals und anderer Personen zu "
+            "fördern, die das System in Ihrem Auftrag betreiben oder nutzen (kein bestimmtes "
+            "Niveau garantiert).",
+            "Take measures to support the AI literacy of staff and other persons who operate or "
+            "use the system on your behalf (no specific level must be guaranteed).",
+            ["art-4-1"])
 
 HIGH_RISK_PROVIDER = [
     ("Überblick: Pflichten der Anbieter von Hochrisiko-KI-Systemen.",
@@ -229,43 +234,64 @@ def obligations(category: str, transparency: list[str], role: str, facts: Facts,
     return groups
 
 
+# key: (date, original date of the 2024 text or None, DE, EN, citations)
 DATE_ROWS = {
-    "prohibitions": ("2025-02-02", "Verbote nach Art. 5 gelten", "Prohibitions under Art. 5 apply",
-                     ["art-113-pt-a"]),
-    "literacy": ("2025-02-02", "Pflicht zur KI-Kompetenz (Art. 4) gilt",
+    "prohibitions": ("2025-02-02", None, "Verbote nach Art. 5 gelten",
+                     "Prohibitions under Art. 5 apply", ["art-113-pt-a"]),
+    "new_prohibitions": ("2026-12-02", None,
+                         "Neue Verbote (Art. 5 Abs. 1 lit. ba, bb: nicht einvernehmliche intime "
+                         "Deepfakes, Darstellungen sexuellen Kindesmissbrauchs) gelten",
+                         "New prohibitions (Art. 5(1)(ba), (bb): non-consensual intimate deep "
+                         "fakes, child sexual abuse material) apply",
+                         ["art-113-pt-a", "art-5-1a"]),
+    "literacy": ("2025-02-02", None, "Pflicht zu Maßnahmen für KI-Kompetenz (Art. 4) gilt",
                  "AI literacy obligation (Art. 4) applies", ["art-113-pt-a"]),
-    "gpai": ("2025-08-02", "Pflichten für KI-Modelle mit allgemeinem Verwendungszweck gelten",
+    "gpai": ("2025-08-02", None,
+             "Pflichten für KI-Modelle mit allgemeinem Verwendungszweck gelten",
              "Obligations for general-purpose AI models apply", ["art-113-pt-b"]),
-    "annex_iii": ("2026-08-02", "Pflichten für Hochrisiko-Systeme nach Anhang III gelten",
-                  "Obligations for Annex III high-risk systems apply", ["art-113"]),
-    "transparency": ("2026-08-02", "Transparenzpflichten nach Art. 50 gelten",
+    "annex_iii": ("2027-12-02", "2026-08-02",
+                  "Pflichten für Hochrisiko-Systeme nach Anhang III gelten",
+                  "Obligations for Annex III high-risk systems apply", ["art-113-pt-c-i"]),
+    "transparency": ("2026-08-02", None, "Transparenzpflichten nach Art. 50 gelten",
                      "Transparency obligations under Art. 50 apply", ["art-113"]),
-    "annex_i": ("2027-08-02", "Pflichten für Hochrisiko-Produkte nach Art. 6 Abs. 1 (Anhang I) "
-                "gelten", "Obligations for Art. 6(1) high-risk products (Annex I) apply",
-                ["art-113-pt-c"]),
+    "marking_legacy": ("2026-12-02", None,
+                       "Kennzeichnung nach Art. 50 Abs. 2 für Systeme, die vor dem 2.8.2026 in "
+                       "Verkehr gebracht wurden",
+                       "Art. 50(2) marking for systems placed on the market before 2 Aug 2026",
+                       ["art-111-4"]),
+    "annex_i": ("2028-08-02", "2027-08-02",
+                "Pflichten für Hochrisiko-Produkte nach Art. 6 Abs. 1 (Anhang I) gelten",
+                "Obligations for Art. 6(1) high-risk products (Annex I) apply",
+                ["art-113-pt-c-ii"]),
 }
+NEW_PROHIBITIONS = {"art-5-1-ba", "art-5-1-bb", "art-5-1a", "art-5-1b"}
 
 DATES_NOTE = {
-    "de": "Daten nach dem ursprünglichen Text (ABl. 2024). Änderungen durch den „Digital Omnibus“ "
-          "werden derzeit eingearbeitet und können Fristen verschieben.",
-    "en": "Dates per the original text (OJ 2024). Amendments by the 'Digital Omnibus' are being "
-          "integrated and may move deadlines.",
+    "de": "Daten nach der konsolidierten Fassung vom 27.07.2026 (inkl. VO (EU) 2026/1744, "
+          "„Digital Omnibus“). „Bisher“ nennt das Datum des ursprünglichen Texts von 2024.",
+    "en": "Dates per the consolidated version of 27 July 2026 (incl. Regulation (EU) 2026/1744, "
+          "the 'Digital Omnibus'). 'Previously' gives the date in the original 2024 text.",
 }
 
 
-def dates(category: str, transparency: list[str], facts: Facts, lang: str) -> list[dict]:
+def dates(category: str, transparency: list[str], facts: Facts, lang: str,
+          prohibited_citations: list[str] = ()) -> list[dict]:
     if category == "out_of_scope":
         return []
     keys = ["prohibitions"] if category == "prohibited" else ["literacy"]
+    if category == "prohibited" and NEW_PROHIBITIONS & set(prohibited_citations):
+        keys.append("new_prohibitions")
     if facts.is_gpai_model:
         keys.append("gpai")
     if category == "high_risk":
         keys.append("annex_i" if facts.safety_component_or_annex_i_product else "annex_iii")
     if transparency and category != "prohibited":
         keys.append("transparency")
+        if "art-50-2" in transparency:
+            keys.append("marking_legacy")
     rows = []
     for k in keys:
-        date, de, en, cites = DATE_ROWS[k]
-        rows.append({"what": de if lang == "de" else en, "date": date, "version": VERSION,
-                     "citations": cites})
+        date, original, de, en, cites = DATE_ROWS[k]
+        rows.append({"what": de if lang == "de" else en, "date": date, "original": original,
+                     "version": VERSION, "citations": cites})
     return sorted(rows, key=lambda r: r["date"])

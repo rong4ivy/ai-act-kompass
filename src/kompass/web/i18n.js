@@ -50,6 +50,7 @@ export const STRINGS = {
     reportAssumptions: "Annahmen",
     reportGpai: "Hinweis zu KI-Modellen mit allgemeinem Verwendungszweck",
     resultFor: "Ergebnis",
+    previously: "bisher",
   },
   en: {
     tagline: "Questions about the EU AI Act – answered with sources",
@@ -100,6 +101,7 @@ export const STRINGS = {
     reportAssumptions: "Assumptions",
     reportGpai: "Note on general-purpose AI models",
     resultFor: "Result",
+    previously: "previously",
   },
 };
 

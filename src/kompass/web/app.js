@@ -423,11 +423,13 @@ function renderReport(r) {
     const table = el("table", "dates");
     for (const d of r.dates) {
       const tr = el("tr");
-      const when = new Date(`${d.date}T00:00:00`).toLocaleDateString(lang === "de" ? "de-DE" : "en-GB",
-        { day: "numeric", month: "long", year: "numeric" });
+      const fmt = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString(
+        lang === "de" ? "de-DE" : "en-GB", { day: "numeric", month: "long", year: "numeric" });
       const td = el("td");
       td.append(el("span", null, d.what), citeRow(d.citations, r.labels, r.lang));
-      tr.append(el("td", "date", when), td);
+      const dateCell = el("td", "date", fmt(d.date));
+      if (d.original) dateCell.append(el("span", "previously", `${t("previously")} ${fmt(d.original)}`));
+      tr.append(dateCell, td);
       table.append(tr);
     }
     card.append(table, el("p", "muted small", r.dates_note));

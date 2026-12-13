@@ -265,3 +265,4 @@ button.secondary {
   font-weight: 600; border-radius: 999px; background: color-mix(in srgb, var(--accent) 15%, transparent);
   color: var(--text);
 }
+.dates .previously { display: block; font-weight: 400; font-size: 0.8rem; color: var(--muted); text-decoration: line-through; }
