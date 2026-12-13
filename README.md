@@ -4,9 +4,9 @@ A German-first, bilingual (DE/EN) assistant for the **EU AI Act** (Regulation (E
 It answers questions with **paragraph-level citations** (e.g. `art-50-4` = Art. 50(4)) and refuses to
 answer when the act does not support an answer.
 
-> Status: work in progress. Plans 1–3 of 5 are done: corpus, retrieval and cited Q&A; the web
-> service and bilingual page; and the risk check. Digital Omnibus versioning, deployment and a
-> full published evaluation follow.
+> Status: work in progress. Plans 1–4 of 5 are done: corpus, retrieval and cited Q&A; the web
+> service and bilingual page; the risk check; and the Digital Omnibus version plus production
+> operations (limits, container, CI). Going live and a full published evaluation follow.
 
 ## How it works
 
@@ -61,6 +61,12 @@ npm test                 # JS tests for the page logic (Node ≥ 20, no dependen
 - The page loads no third-party resources and sets no cookies. A strict Content-Security-Policy is
   in place, and all model text is rendered as text, never as HTML. Quoted legal text is marked
   `translate="no"`, so browser auto-translation cannot silently rewrite it.
+
+## Deployment
+
+One Docker image (CPU-only, non-root, embedding model and indexes built in, no key inside) behind
+Caddy for HTTPS; per-IP rate limits, a body-size limit and a daily/monthly LLM spend cap protect a
+public instance. See [`docs/deploy.md`](docs/deploy.md) for server, DNS and the go-live checklist.
 
 ## Privacy
 
