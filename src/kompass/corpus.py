@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 from kompass.models import Unit
-from kompass.parse import parse_act
+from kompass.parse import parse_act, parse_consolidated
 from kompass.refs import extract_refs
 
 LANGS = ("en", "de")
@@ -36,13 +36,26 @@ class Corpus:
 
     @classmethod
     def build(cls, raw_dir: Path) -> "Corpus":
-        return cls.from_units(
-            {lang: parse_act((raw_dir / f"aiact_{lang}.xhtml").read_bytes(), lang)
-             for lang in LANGS})
+        """Recitals from the Official Journal text; articles and annexes from the official
+        consolidated version when present (it carries no recitals). Without it, the OJ text."""
+        oj = {lang: parse_act((raw_dir / f"aiact_{lang}.xhtml").read_bytes(), lang)
+              for lang in LANGS}
+        if not all((raw_dir / f"aiact_{lang}_cons.xhtml").exists() for lang in LANGS):
+            return cls.from_units(oj)
+        cons = {lang: parse_consolidated((raw_dir / f"aiact_{lang}_cons.xhtml").read_bytes(), lang)
+                for lang in LANGS}
+        # The amendment badge must not differ between languages: EN markup is authoritative.
+        amended = {u.id: u.amended for u in cons["en"]}
+        by_lang = {}
+        for lang in LANGS:
+            recitals = [u for u in oj[lang] if u.kind == "recital"]
+            body = [u.model_copy(update={"amended": amended[u.id]}) for u in cons[lang]]
+            by_lang[lang] = recitals + body
+        return cls.from_units(by_lang)
 
     def _link(self) -> None:
         for (uid, lang), unit in list(self.units.items()):
-            article = int(uid.split("-")[1]) if uid.startswith("art-") else None
+            article = uid.split("-")[1] if uid.startswith("art-") else None  # "5", "4a"
             refs: list[str] = []
             for cand in extract_refs(unit.text, lang, article):
                 rid = self.resolve(cand)

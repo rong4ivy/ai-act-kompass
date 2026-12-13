@@ -1,5 +1,5 @@
 // DOM wiring. All model and source text is inserted with textContent — never innerHTML.
-import { segments, parseSSE } from "./answer.js";
+import { segments, parseSSE, versionNote } from "./answer.js";
 import { STRINGS, pickLang } from "./i18n.js";
 import { reportModel, roleLabel, stageLabel } from "./risk.js";
 
@@ -209,7 +209,9 @@ async function openPanel(id, primary = lang, opener = null) {
       a.rel = "noopener noreferrer";
       links.append(a);
     }
-    $("#panel-body").replaceChildren(...body, links);
+    const note = versionNote(unit, primary);
+    const badge = note ? [el("p", "amended-badge", note)] : [];
+    $("#panel-body").replaceChildren(...badge, ...body, links);
   } catch {
     $("#panel-body").replaceChildren(el("p", "message warn", t("networkError")));
   }

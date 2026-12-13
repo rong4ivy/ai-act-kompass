@@ -10,9 +10,12 @@ answer when the act does not support an answer.
 
 ## How it works
 
-1. **Corpus:** the official EN and DE text from the Publications Office of the EU, parsed into
-   about 1,450 units per language (recitals, articles, paragraphs, points, annex points), each with
-   a stable, language-independent ID, so EN and DE align one-to-one.
+1. **Corpus:** the official EN and DE texts from the Publications Office of the EU, parsed into
+   about 1,570 units per language (recitals, articles, paragraphs, points, annex points), each with
+   a stable, language-independent ID, so EN and DE align one-to-one. Articles and annexes come from
+   the official **consolidated version of 27 July 2026**, which includes the Digital Omnibus
+   (Regulation (EU) 2026/1744); every provision it inserted or changed is marked as such. Recitals
+   come from the 2024 Official Journal text.
 2. **Cross-references:** "Article 6(2)", "Anhang III Nummer 4 Buchstabe a" and similar are turned
    into edges between units. References to other acts are ignored.
 3. **Hybrid retrieval:** BM25 per language (Snowball stemming), plus local multilingual

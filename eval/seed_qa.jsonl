@@ -1,5 +1,5 @@
 {"q": "Was ist ein KI-System im Sinne der Verordnung?", "lang": "de", "gold": ["art-3-pt-1"]}
-{"q": "What does AI literacy require from providers and deployers?", "lang": "en", "gold": ["art-4"]}
+{"q": "What does AI literacy require from providers and deployers?", "lang": "en", "gold": ["art-4-1"]}
 {"q": "Is emotion recognition in the workplace prohibited?", "lang": "en", "gold": ["art-5-1-f"]}
 {"q": "Wann gilt ein KI-System als hochriskant?", "lang": "de", "gold": ["art-6-1", "art-6-2"]}
 {"q": "When is an AI system listed in Annex III not considered high-risk?", "lang": "en", "gold": ["art-6-3"]}

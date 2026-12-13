@@ -34,3 +34,13 @@ export function parseSSE(buffer) {
   }
   return { events, rest };
 }
+
+const AMENDED = {
+  inserted: { de: "Eingefügt durch VO (EU) 2026/1744 (Digital Omnibus)", en: "Inserted by Regulation (EU) 2026/1744 (Digital Omnibus)" },
+  replaced: { de: "Geändert durch VO (EU) 2026/1744 (Digital Omnibus)", en: "Amended by Regulation (EU) 2026/1744 (Digital Omnibus)" },
+};
+
+/** Badge text for a unit changed by the Digital Omnibus, or null. */
+export function versionNote(unit, lang) {
+  return AMENDED[unit.amended]?.[lang] ?? null;
+}

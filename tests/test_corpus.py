@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from kompass.corpus import Corpus
@@ -54,3 +56,64 @@ def test_full_text_includes_descendants(corpus):
     assert t.startswith(corpus.get("art-6-1", "en").text)
     assert "\n(a) the AI system is intended" in t and "\n(b) " in t
     assert corpus.full_text("art-4", "en") == corpus.get("art-4", "en").text
+
+
+def _raw_dir(tmp_path):
+    import shutil
+
+    from tests.conftest import FIX
+
+    for lang in ("en", "de"):
+        shutil.copy(FIX / f"{lang}_excerpt.xhtml", tmp_path / f"aiact_{lang}.xhtml")
+        shutil.copy(FIX / f"{lang}_cons_excerpt.xhtml", tmp_path / f"aiact_{lang}_cons.xhtml")
+    return tmp_path
+
+
+def test_build_merges_recitals_and_consolidated(tmp_path):
+    from kompass.corpus import Corpus
+
+    c = Corpus.build(_raw_dir(tmp_path))
+    assert c.get("recital-1", "en").version == "oj-2024"
+    u = c.get("art-5-1-ba", "de")
+    assert u.version == "cons-2026-07-27" and u.amended == "inserted"
+    assert c.ids.index("recital-27") < c.ids.index("art-3")
+    for uid in c.ids:  # badges are the same in both languages (EN is authoritative)
+        assert c.get(uid, "en").amended == c.get(uid, "de").amended
+    assert "art-6-2" in c.get("art-6-3", "en").refs  # "By derogation from paragraph 2"
+
+
+def test_build_without_consolidated_falls_back(tmp_path):
+    from kompass.corpus import Corpus
+
+    raw = _raw_dir(tmp_path)
+    for lang in ("en", "de"):
+        (raw / f"aiact_{lang}_cons.xhtml").unlink()
+    c = Corpus.build(raw)
+    assert not c.exists("art-5-1-ba") and c.get("art-6-2", "en").version == "oj-2024"
+
+
+def test_link_handles_lettered_articles():
+    from kompass.corpus import Corpus
+    from kompass.models import Unit
+
+    by_lang = {lg: [Unit(id="art-4a", lang=lg, kind="article", label="Article 4a", text=""),
+                    Unit(id="art-4a-1", lang=lg, kind="paragraph", label="1.", parent_id="art-4a",
+                         text="as referred to in paragraph 2"),
+                    Unit(id="art-4a-2", lang=lg, kind="paragraph", label="2.", parent_id="art-4a",
+                         text="x")] for lg in ("en", "de")}
+    c = Corpus.from_units(by_lang)
+    assert c.get("art-4a-1", "en").refs == ["art-4a-2"]
+
+
+REAL = Path(__file__).resolve().parents[1] / "data/corpus"
+
+
+@pytest.mark.skipif(not (REAL / "units.en.jsonl").exists(), reason="corpus not built")
+def test_real_corpus_is_consolidated():
+    from kompass.corpus import Corpus
+
+    c = Corpus.load(REAL)
+    assert sum(i.startswith("recital-") for i in c.ids) == 180
+    assert c.exists("art-5-1-ba") and c.exists("art-4a") and not c.exists("art-10-5")
+    assert c.get("art-5-1-ba", "en").amended == "inserted"
+    assert "2 December 2027" in c.get("art-113-pt-c-i", "en").text

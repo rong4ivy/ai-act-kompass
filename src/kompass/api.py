@@ -86,6 +86,8 @@ def create_app(retriever, corpus: Corpus, llm) -> FastAPI:
             "heading": {lg: corpus.breadcrumb(uid, lg) for lg in LANGS},
             "text": {lg: corpus.full_text(uid, lg) for lg in LANGS},
             "eurlex": {lg: eurlex_url(uid, lg) for lg in LANGS},
+            "version": corpus.get(uid, "en").version,
+            "amended": corpus.get(uid, "en").amended,
         }
 
     @app.post("/ask")

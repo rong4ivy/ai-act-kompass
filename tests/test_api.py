@@ -193,3 +193,9 @@ def test_classify_validation(fixture_corpus):
     r = c.post("/classify", json={"description": "ok", "lang": "de",
                                   "answers": [{"q": "a", "a": "b"}] * 4})
     assert r.status_code == 422 and "Höchstens 3" in r.json()["detail"]
+
+
+def test_unit_reports_version(fixture_corpus):
+    c = TestClient(create_app(FakeRetriever([]), fixture_corpus, FakeLLM({})))
+    body = c.get("/unit/art-6-2").json()
+    assert body["version"] == "oj-2024" and body["amended"] is None
