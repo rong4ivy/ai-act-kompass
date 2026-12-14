@@ -75,7 +75,7 @@ def app_with(tmp_path, llm=None, **kw):
     limits = Limits(rate=RateLimiter(**kw.get("rate", {})),
                     spend=SpendTracker(daily_eur=kw.get("daily", 2.0), monthly_eur=20.0,
                                        path=tmp_path / "spend.json"),
-                    trust_proxy=False)
+                    trust_proxy=kw.get("trust", 0))
     llm = llm or FakeLLM({"answer": "x", "citations": [], "unsupported": True})
     return TestClient(create_app(FakeRetriever([]), None, llm, limits=limits)), llm
 
@@ -161,3 +161,20 @@ def test_health_shows_forwarding_only_when_debug_enabled(monkeypatch, tmp_path):
     monkeypatch.setenv("KOMPASS_DEBUG_IP", "1")
     body = c.get("/health", headers={"X-Forwarded-For": "6.6.6.6, 1.2.3.4"}).json()
     assert body["xff"] == "6.6.6.6, 1.2.3.4" and body["client"] == "testclient"
+
+
+def test_ipv6_clients_are_limited_per_64_block():
+    from kompass.limits import rate_key
+
+    assert rate_key("2a02:8070:8a83:f80:18d2:74a7:ff81:6be9") == rate_key("2a02:8070:8a83:f80::1")
+    assert rate_key("2a02:8070:8a83:f80::1") != rate_key("2a02:8070:8a83:f81::1")
+    assert rate_key("1.2.3.4") == "1.2.3.4"
+    assert rate_key("unknown") == "unknown"
+
+
+def test_rotating_ipv6_addresses_hit_the_limit(tmp_path):
+    c, _ = app_with(tmp_path, rate={"per_minute": 2}, trust=1)
+    codes = [c.post("/ask", json={"question": "x"},
+                    headers={"X-Forwarded-For": f"2a02:8070:8a83:f80::{i}"}).status_code
+             for i in range(3)]
+    assert codes == [200, 200, 429]

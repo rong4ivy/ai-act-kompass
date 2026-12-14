@@ -11,7 +11,7 @@ from pydantic import BaseModel
 
 from kompass.corpus import Corpus
 from kompass.labels import display_label, eurlex_url
-from kompass.limits import LIMITED_PATHS, MAX_BODY, Limits, MeteredLLM, client_ip, message
+from kompass.limits import LIMITED_PATHS, MAX_BODY, Limits, MeteredLLM, client_ip, message, rate_key
 from kompass.qa import answer_stream, prepare
 
 WEB = Path(__file__).parent / "web"
@@ -101,7 +101,7 @@ def create_app(retriever, corpus: Corpus, llm, limits: Limits | None = None) -> 
                 return JSONResponse({"detail": message("too_large", lang_header)},
                                     status_code=413)
             if limits is not None:
-                over = limits.rate.hit(client_ip(request, limits.trust_proxy))
+                over = limits.rate.hit(rate_key(client_ip(request, limits.trust_proxy)))
                 if over:
                     return JSONResponse({"detail": message(over, lang_header)},
                                         status_code=429, headers={"Retry-After": "60"})

@@ -58,6 +58,20 @@ def client_ip(request, trust_proxy: int) -> str:
     return request.client.host if request.client else "unknown"
 
 
+def rate_key(ip: str) -> str:
+    """Rate-limit key: IPv4 per address, IPv6 per /64 block (one user typically controls a
+    whole /64, so per-address limits could be bypassed by rotating addresses)."""
+    import ipaddress
+
+    try:
+        addr = ipaddress.ip_address(ip)
+    except ValueError:
+        return ip
+    if addr.version == 6:
+        return str(ipaddress.ip_network(f"{addr}/64", strict=False))
+    return ip
+
+
 class RateLimiter:
     """Sliding one-minute window plus a per-UTC-day count, per client key."""
 
