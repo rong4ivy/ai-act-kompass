@@ -178,3 +178,12 @@ def test_rotating_ipv6_addresses_hit_the_limit(tmp_path):
                     headers={"X-Forwarded-For": f"2a02:8070:8a83:f80::{i}"}).status_code
              for i in range(3)]
     assert codes == [200, 200, 429]
+
+
+def test_rate_limiter_forgets_addresses_after_the_day():
+    now = [1_800_000_000.0]
+    r = RateLimiter(clock=lambda: now[0])
+    r.hit("1.2.3.4")
+    now[0] += 86_400
+    r.hit("5.6.7.8")
+    assert "1.2.3.4" not in r._day and "1.2.3.4" not in r._minute

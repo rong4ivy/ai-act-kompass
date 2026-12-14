@@ -79,6 +79,7 @@ class RateLimiter:
         self.per_minute, self.per_day, self.clock = per_minute, per_day, clock
         self._minute: dict[str, deque] = {}
         self._day: dict[str, tuple[str, int]] = {}
+        self._today = ""
         self._lock = threading.Lock()
 
     def hit(self, key: str) -> str | None:
@@ -98,6 +99,11 @@ class RateLimiter:
                 return "minute"
             window.append(now)
             self._day[key] = (today, count + 1)
+            if self._today != today:  # new UTC day: forget all earlier addresses
+                self._today = today
+                for k in [k for k, (d, _) in self._day.items() if d != today]:
+                    del self._day[k]
+                    self._minute.pop(k, None)
             if len(self._minute) > 10_000:  # forget idle clients
                 for k in [k for k, w in self._minute.items() if not w]:
                     del self._minute[k]

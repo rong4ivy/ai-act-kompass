@@ -9,40 +9,97 @@
 <body>
 <main class="wrap legal">
   <p><a href="/">← AI Act Kompass</a></p>
-  <p class="draft">Entwurf – vor Veröffentlichung prüfen. / Draft – to be reviewed before publication.</p>
 
   <h1 lang="de">Datenschutzhinweise</h1>
   <section lang="de">
+    <h2>Verantwortlicher</h2>
+    <p>Verantwortlich für die Datenverarbeitung auf dieser Website ist die im
+    <a href="/impressum">Impressum</a> genannte Person.</p>
+
+    <h2>Hosting</h2>
+    <p>Die Website läuft auf Google Cloud Run (Google Cloud EMEA Ltd., Dublin, Irland) in der Region
+    europe-west1 (Belgien). Beim Aufruf verarbeitet Google technisch notwendige Daten wie Ihre IP-Adresse,
+    um die Seite auszuliefern. Google handelt als Auftragsverarbeiter auf Grundlage des Google Cloud Data
+    Processing Addendum. Eine Übermittlung an Google LLC (USA) kann nicht ausgeschlossen werden; Google ist
+    nach dem EU-US Data Privacy Framework zertifiziert. Die Zugriffsprotokolle des Hostings (Adresse,
+    IP-Adresse, Browser) sind abgeschaltet.</p>
+
     <h2>Was mit Ihrer Frage passiert</h2>
-    <p>Ihre Frage wird an unseren Server übermittelt, dort mit Textstellen der KI-Verordnung abgeglichen
-    und zusammen mit diesen Textstellen an Mistral AI (Frankreich, EU-Endpunkt) gesendet, um die Antwort
-    zu erzeugen. Dieser Dienst speichert Ihre Frage nicht.</p>
+    <p>Ihre Frage bzw. Ihre Systembeschreibung wird mit Textstellen der KI-Verordnung abgeglichen und
+    zusammen mit diesen an Mistral AI SAS (Paris, Frankreich; EU-Endpunkt) gesendet, um die Antwort zu
+    erzeugen. Mistral handelt als Auftragsverarbeiter, speichert Anfragen bis zu 30 Tage zur
+    Missbrauchserkennung und löscht sie danach; sie werden nicht zum Training von Modellen verwendet.
+    Diese Website selbst speichert Ihre Frage nicht. Bitte geben Sie keine personenbezogenen oder
+    vertraulichen Daten ein.</p>
+
+    <h2>Missbrauchsschutz</h2>
+    <p>Um Missbrauch zu verhindern, zählen wir Anfragen pro IP-Adresse (bei IPv6 pro /64-Netz) und Minute
+    bzw. Tag. Diese Zähler liegen nur im Arbeitsspeicher, werden nicht auf Datenträger geschrieben und
+    spätestens zum Ende des Kalendertags (UTC) gelöscht.</p>
+
     <h2>Protokolle</h2>
     <p>Wir protokollieren nur technische Metadaten: Zeitpunkt, Dauer, Anzahl der verarbeiteten Tokens und
-    die Kennungen der abgerufenen und zitierten Artikel. Der Inhalt Ihrer Frage wird nicht protokolliert.</p>
+    die Kennungen der abgerufenen und zitierten Artikel – weder den Inhalt Ihrer Frage noch Ihre
+    IP-Adresse. Diese Protokolle werden in Google Cloud Logging 30 Tage aufbewahrt.</p>
+
     <h2>Cookies und Tracking</h2>
     <p>Keine Cookies, kein Tracking, keine Inhalte von Drittanbietern. Ihre Sprachauswahl (DE/EN) wird
     lokal in Ihrem Browser (localStorage) gespeichert und nicht übertragen.</p>
-    <h2>Noch zu ergänzen</h2>
-    <p>Angaben zum Hosting, zu Server-Protokollen für Betrieb und Missbrauchsschutz, zur verantwortlichen
-    Stelle und zu Ihren Rechten werden vor der Veröffentlichung ergänzt.</p>
+
+    <h2>Rechtsgrundlage</h2>
+    <p>Art. 6 Abs. 1 lit. f DSGVO: unser berechtigtes Interesse, den von Ihnen aufgerufenen Dienst
+    bereitzustellen und vor Missbrauch zu schützen.</p>
+
+    <h2>Ihre Rechte</h2>
+    <p>Sie haben das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und
+    Widerspruch (Art. 15–18, 21 DSGVO). Wenden Sie sich dazu an die im Impressum genannte E-Mail-Adresse.
+    Sie können sich außerdem bei einer Datenschutz-Aufsichtsbehörde beschweren, z. B. beim
+    Landesbeauftragten für den Datenschutz und die Informationsfreiheit Baden-Württemberg.</p>
   </section>
 
   <h1 lang="en">Privacy notice</h1>
   <section lang="en">
+    <h2>Controller</h2>
+    <p>The person named in the <a href="/impressum">imprint</a> is responsible for the processing of data
+    on this website.</p>
+
+    <h2>Hosting</h2>
+    <p>The website runs on Google Cloud Run (Google Cloud EMEA Ltd., Dublin, Ireland) in region
+    europe-west1 (Belgium). When you open it, Google processes technically necessary data such as your
+    IP address to deliver the page. Google acts as a processor under the Google Cloud Data Processing
+    Addendum. A transfer to Google LLC (USA) cannot be ruled out; Google is certified under the EU-US Data
+    Privacy Framework. The hosting's access logs (address, IP address, browser) are switched off.</p>
+
     <h2>What happens to your question</h2>
-    <p>Your question is sent to our server, matched against passages of the AI Act, and sent together with
-    those passages to Mistral AI (France, EU endpoint) to generate the answer. This service does not store
-    your question.</p>
+    <p>Your question or system description is matched against passages of the AI Act and sent together
+    with them to Mistral AI SAS (Paris, France; EU endpoint) to generate the answer. Mistral acts as a
+    processor, keeps requests for up to 30 days for abuse monitoring and then deletes them; they are not
+    used to train models. This website itself does not store your question. Please do not enter personal
+    or confidential data.</p>
+
+    <h2>Abuse protection</h2>
+    <p>To prevent abuse we count requests per IP address (for IPv6 per /64 network) and minute or day.
+    These counters are kept in memory only, never written to disk, and deleted at the latest at the end
+    of the calendar day (UTC).</p>
+
     <h2>Logs</h2>
     <p>We log technical metadata only: time, duration, number of tokens processed, and the identifiers of
-    the retrieved and cited articles. The content of your question is not logged.</p>
+    the retrieved and cited articles – neither the content of your question nor your IP address. These
+    logs are kept in Google Cloud Logging for 30 days.</p>
+
     <h2>Cookies and tracking</h2>
     <p>No cookies, no tracking, no third-party content. Your language choice (DE/EN) is kept locally in your
     browser (localStorage) and is not transmitted.</p>
-    <h2>To be completed</h2>
-    <p>Details on hosting, server logs for operation and abuse protection, the controller, and your rights
-    will be added before publication.</p>
+
+    <h2>Legal basis</h2>
+    <p>Art. 6(1)(f) GDPR: our legitimate interest in providing the service you request and protecting it
+    against abuse.</p>
+
+    <h2>Your rights</h2>
+    <p>You have the right of access, rectification, erasure, restriction and objection (Art. 15–18, 21
+    GDPR). Contact the email address in the imprint. You may also lodge a complaint with a data protection
+    supervisory authority, e.g. the State Commissioner for Data Protection and Freedom of Information of
+    Baden-Württemberg.</p>
   </section>
 </main>
 </body>
