@@ -48,3 +48,12 @@ def test_cloud_run_stays_in_free_tier_and_keeps_key_in_secret_manager():
     assert "MISTRAL_API_KEY=" not in sh.replace("MISTRAL_API_KEY=mistral-api-key", "")
     ignore = (ROOT / ".gcloudignore").read_text()
     assert "#!include:.gitignore" in ignore and ".env" in ignore and ".git" in ignore
+
+
+def test_personal_imprint_details_stay_out_of_git():
+    sh = (ROOT / "deploy/cloudrun.sh").read_text()
+    assert "--env-vars-file deploy/env.yaml" in sh
+    assert "deploy/env.yaml" in (ROOT / ".gitignore").read_text().split()
+    example = yaml.safe_load((ROOT / "deploy/env.example.yaml").read_text())
+    assert {"KOMPASS_IMPRINT_NAME", "KOMPASS_IMPRINT_ADDRESS", "KOMPASS_IMPRINT_EMAIL",
+            "KOMPASS_TRUST_PROXY"} <= set(example)

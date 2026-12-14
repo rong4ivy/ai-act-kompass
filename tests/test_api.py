@@ -201,3 +201,22 @@ def test_unit_reports_version(fixture_corpus):
     c = TestClient(create_app(FakeRetriever([]), fixture_corpus, FakeLLM({})))
     body = c.get("/unit/art-6-2").json()
     assert body["version"] == "oj-2024" and body["amended"] is None
+
+
+def test_imprint_comes_from_environment_and_is_escaped(client, monkeypatch):
+    monkeypatch.setenv("KOMPASS_IMPRINT_NAME", "Erika <b>Muster</b>")
+    monkeypatch.setenv("KOMPASS_IMPRINT_ADDRESS", "Musterstr. 1|72070 Tübingen|Deutschland")
+    monkeypatch.setenv("KOMPASS_IMPRINT_EMAIL", "kontakt@example.org")
+    html = client.get("/impressum").text
+    assert "Angaben gemäß § 5 DDG" in html
+    assert "Erika &lt;b&gt;Muster&lt;/b&gt;" in html and "<b>Muster" not in html
+    assert "Musterstr. 1<br>72070 Tübingen<br>Deutschland" in html
+    assert 'href="mailto:kontakt@example.org"' in html
+    assert "keine Rechtsberatung" in html
+
+
+def test_imprint_without_details_says_so(client, monkeypatch):
+    for k in ("KOMPASS_IMPRINT_NAME", "KOMPASS_IMPRINT_ADDRESS", "KOMPASS_IMPRINT_EMAIL"):
+        monkeypatch.delenv(k, raising=False)
+    r = client.get("/impressum")
+    assert r.status_code == 200 and "wird vor der Veröffentlichung ergänzt" in r.text

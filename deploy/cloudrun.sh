@@ -8,14 +8,16 @@ set -euo pipefail
 PROJECT="${PROJECT:-$(gcloud config get-value project 2>/dev/null)}"
 REGION="${REGION:-europe-west1}"      # Belgium: EU, and supports custom domain mappings
 SERVICE="${SERVICE:-aiactkompass}"
-HOPS="${KOMPASS_TRUST_PROXY:-1}"      # X-Forwarded-For entries appended by Google (verify)
+# Runtime settings incl. the imprint details live in deploy/env.yaml (git-ignored; copy
+# deploy/env.example.yaml). Personal data never enters the repository.
+[ -f deploy/env.yaml ] || { echo "Missing deploy/env.yaml (see deploy/env.example.yaml)"; exit 1; }
 
 gcloud run deploy "$SERVICE" --quiet \
   --project "$PROJECT" --region "$REGION" --source . \
   --port 8000 --cpu 1 --memory 2Gi --cpu-boost \
   --min-instances 0 --max-instances 1 --concurrency 20 --timeout 300 \
   --set-secrets MISTRAL_API_KEY=mistral-api-key:latest \
-  --set-env-vars "KOMPASS_TRUST_PROXY=$HOPS" \
+  --env-vars-file deploy/env.yaml \
   --allow-unauthenticated
 
 # Keep only the newest images, so storage stays (close to) free.

@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -53,6 +53,37 @@ def _frame(event: str, data: dict) -> str:
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
+IMPRINT_PLACEHOLDER = (
+    '<p lang="de">Impressum wird vor der Veröffentlichung ergänzt.</p>\n'
+    '  <p lang="en">The imprint will be added before publication.</p>')
+
+
+def _imprint_html() -> str:
+    """The imprint page. Name, address and email come from the environment (set at deploy time
+    from a git-ignored file), so personal details never enter the public repository."""
+    from html import escape
+
+    env = os.environ.get
+    name, address, email = (env("KOMPASS_IMPRINT_NAME"), env("KOMPASS_IMPRINT_ADDRESS"),
+                            env("KOMPASS_IMPRINT_EMAIL"))
+    if not (name and address and email):
+        body = IMPRINT_PLACEHOLDER
+    else:
+        lines = "<br>".join(escape(x.strip()) for x in address.split("|") if x.strip())
+        mail = escape(email.strip(), quote=True)
+        body = (
+            "<h2>Angaben gemäß § 5 DDG</h2>\n"
+            f"  <p>{escape(name.strip())}<br>{lines}</p>\n"
+            "  <h2>Kontakt</h2>\n"
+            f'  <p>E-Mail: <a href="mailto:{mail}">{mail}</a></p>\n'
+            '  <h2 lang="en">Note / Hinweis</h2>\n'
+            '  <p lang="de">AI Act Kompass ist ein privates, nicht-kommerzielles Projekt. Die '
+            "Antworten werden automatisch erzeugt und sind keine Rechtsberatung.</p>\n"
+            '  <p lang="en">AI Act Kompass is a private, non-commercial project. Answers are '
+            "generated automatically and are not legal advice.</p>")
+    return (WEB / "imprint.html").read_text(encoding="utf-8").replace("{{BODY}}", body)
+
+
 def create_app(retriever, corpus: Corpus, llm, limits: Limits | None = None) -> FastAPI:
     """`limits=None` (tests, local use) disables rate limiting and the spend cap."""
     if limits is not None:
@@ -97,7 +128,7 @@ def create_app(retriever, corpus: Corpus, llm, limits: Limits | None = None) -> 
 
     @app.get("/impressum", include_in_schema=False)
     def imprint():
-        return FileResponse(WEB / "imprint.html")
+        return HTMLResponse(_imprint_html())
 
     @app.get("/health")
     def health(request: Request):
