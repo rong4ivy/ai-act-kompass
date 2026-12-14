@@ -153,3 +153,11 @@ def test_limits_from_env_reads_proxy_hops(monkeypatch, tmp_path):
     assert Limits.from_env().trust_proxy == 2
     monkeypatch.delenv("KOMPASS_TRUST_PROXY")
     assert Limits.from_env().trust_proxy == 0
+
+
+def test_health_shows_forwarding_only_when_debug_enabled(monkeypatch, tmp_path):
+    c, _ = app_with(tmp_path)
+    assert "xff" not in c.get("/health").json()
+    monkeypatch.setenv("KOMPASS_DEBUG_IP", "1")
+    body = c.get("/health", headers={"X-Forwarded-For": "6.6.6.6, 1.2.3.4"}).json()
+    assert body["xff"] == "6.6.6.6, 1.2.3.4" and body["client"] == "testclient"

@@ -1,6 +1,7 @@
 """HTTP service: the web page, unit lookup and (Task 3) streaming answers."""
 
 import json
+import os
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
@@ -99,8 +100,12 @@ def create_app(retriever, corpus: Corpus, llm, limits: Limits | None = None) -> 
         return FileResponse(WEB / "imprint.html")
 
     @app.get("/health")
-    def health():
-        return {"status": "ok", "units": len(corpus.ids)}
+    def health(request: Request):
+        body = {"status": "ok", "units": len(corpus.ids) if corpus is not None else 0}
+        if os.environ.get("KOMPASS_DEBUG_IP") == "1":  # one-off check of proxy headers
+            body["xff"] = request.headers.get("x-forwarded-for")
+            body["client"] = client_ip(request, limits.trust_proxy if limits else 0)
+        return body
 
     @app.get("/unit/{uid}")
     def unit(uid: str, lang: str | None = None):  # noqa: ARG001 — both languages are returned

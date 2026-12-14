@@ -10,7 +10,7 @@ REGION="${REGION:-europe-west1}"      # Belgium: EU, and supports custom domain 
 SERVICE="${SERVICE:-aiactkompass}"
 HOPS="${KOMPASS_TRUST_PROXY:-1}"      # X-Forwarded-For entries appended by Google (verify)
 
-gcloud run deploy "$SERVICE" \
+gcloud run deploy "$SERVICE" --quiet \
   --project "$PROJECT" --region "$REGION" --source . \
   --port 8000 --cpu 1 --memory 2Gi --cpu-boost \
   --min-instances 0 --max-instances 1 --concurrency 20 --timeout 300 \
