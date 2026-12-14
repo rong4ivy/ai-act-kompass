@@ -138,3 +138,18 @@ def test_serve_enables_limits(monkeypatch):
                         lambda *a, **kw: created.update(kw) or real(*a, **kw))
     CliRunner().invoke(cli.app, ["serve"])
     assert isinstance(created.get("limits"), Limits)
+
+
+def test_client_ip_counts_trusted_proxy_hops():
+    # Two trusted hops (e.g. Google's front end appends client and its own address).
+    assert client_ip(Req("6.6.6.6, 1.2.3.4, 35.1.1.1"), trust_proxy=2) == "1.2.3.4"
+    # Fewer entries than hops: fall back to the leftmost, never crash.
+    assert client_ip(Req("1.2.3.4"), trust_proxy=2) == "1.2.3.4"
+
+
+def test_limits_from_env_reads_proxy_hops(monkeypatch, tmp_path):
+    monkeypatch.setenv("KOMPASS_SPEND_FILE", str(tmp_path / "s.json"))
+    monkeypatch.setenv("KOMPASS_TRUST_PROXY", "2")
+    assert Limits.from_env().trust_proxy == 2
+    monkeypatch.delenv("KOMPASS_TRUST_PROXY")
+    assert Limits.from_env().trust_proxy == 0

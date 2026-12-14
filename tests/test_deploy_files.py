@@ -37,3 +37,14 @@ def test_ci_runs_lint_and_both_test_suites():
     ci = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())
     steps = " ".join(str(s.get("run", "")) for s in ci["jobs"]["test"]["steps"])
     assert "ruff check" in steps and "pytest" in steps and "npm test" in steps
+
+
+def test_cloud_run_stays_in_free_tier_and_keeps_key_in_secret_manager():
+    sh = (ROOT / "deploy/cloudrun.sh").read_text()
+    for flag in ("--min-instances 0", "--max-instances 1", "--region \"$REGION\"",
+                 "--set-secrets MISTRAL_API_KEY=mistral-api-key:latest", "--port 8000"):
+        assert flag in sh, flag
+    assert 'REGION="${REGION:-europe-west1}"' in sh  # EU; supports custom domains
+    assert "MISTRAL_API_KEY=" not in sh.replace("MISTRAL_API_KEY=mistral-api-key", "")
+    ignore = (ROOT / ".gcloudignore").read_text()
+    assert "#!include:.gitignore" in ignore and ".env" in ignore and ".git" in ignore

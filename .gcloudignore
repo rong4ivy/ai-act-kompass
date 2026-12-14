@@ -1,0 +1,11 @@
+# Files never uploaded to Google Cloud Build (secrets, local caches, raw downloads).
+#!include:.gitignore
+.git
+.gitignore
+.env
+.env.*
+.github
+tests
+eval
+docs
+node_modules

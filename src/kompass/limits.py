@@ -45,13 +45,16 @@ def cost_eur(usage: dict) -> float:
             + int(usage.get("completion_tokens", 0)) * EUR_PER_MTOK["out"]) / 1_000_000
 
 
-def client_ip(request, trust_proxy: bool) -> str:
-    """The client address. X-Forwarded-For is only believed behind our own proxy, and then only
-    its last entry (the address the proxy itself saw); earlier entries are client-controlled."""
+def client_ip(request, trust_proxy: int) -> str:
+    """The client address. X-Forwarded-For is only believed behind our own proxies: with
+    `trust_proxy` = n trusted hops, the n-th entry from the right is the address the outermost
+    trusted proxy saw (Caddy: 1). Entries further left are client-controlled. 0 = no proxy."""
     if trust_proxy:
         xff = request.headers.get("x-forwarded-for")
         if xff:
-            return xff.split(",")[-1].strip()
+            parts = [p.strip() for p in xff.split(",") if p.strip()]
+            if parts:
+                return parts[max(0, len(parts) - int(trust_proxy))]
     return request.client.host if request.client else "unknown"
 
 
@@ -140,7 +143,7 @@ class MeteredLLM:
 class Limits:
     rate: RateLimiter
     spend: SpendTracker
-    trust_proxy: bool = False
+    trust_proxy: int = 0
 
     @classmethod
     def from_env(cls) -> "Limits":
@@ -151,5 +154,5 @@ class Limits:
             spend=SpendTracker(float(env("KOMPASS_DAILY_EUR", "2")),
                                float(env("KOMPASS_MONTHLY_EUR", "20")),
                                Path(env("KOMPASS_SPEND_FILE", "var/spend.json"))),
-            trust_proxy=env("KOMPASS_TRUST_PROXY") == "1",
+            trust_proxy=int(env("KOMPASS_TRUST_PROXY") or 0),
         )

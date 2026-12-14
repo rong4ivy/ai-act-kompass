@@ -51,6 +51,8 @@ def test_security_headers(client, path):
     assert "script-src 'self'" in h["content-security-policy"]
     assert h["x-content-type-options"] == "nosniff"
     assert h["referrer-policy"] == "no-referrer"
+    assert h["strict-transport-security"].startswith("max-age=31536000")
+    assert "camera=()" in h["permissions-policy"]
 
 
 def test_index_has_notices(client):

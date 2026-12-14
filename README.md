@@ -66,8 +66,8 @@ npm test                 # JS tests for the page logic (Node ≥ 20, no dependen
 
 ## Deployment
 
-One Docker image (CPU-only, non-root, embedding model and indexes built in, no key inside) behind
-Caddy for HTTPS; per-IP rate limits, a body-size limit and a daily/monthly LLM spend cap protect a
+One Docker image (CPU-only, non-root, embedding model and indexes built in, no key inside), served
+by Google Cloud Run in the EU within the free tier (or behind Caddy on any server); per-IP rate limits, a body-size limit and a daily/monthly LLM spend cap protect a
 public instance. See [`docs/deploy.md`](docs/deploy.md) for server, DNS and the go-live checklist.
 
 ## Privacy
