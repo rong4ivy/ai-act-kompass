@@ -1,7 +1,9 @@
 """Hybrid retrieval: BM25 (EN + DE) and dense, fused by RRF, reranked, then expanded by refs."""
 
 import re
-from typing import Protocol
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from typing import Literal, Protocol
 
 from kompass.corpus import Corpus
 from kompass.models import Hit
@@ -49,6 +51,20 @@ def explicit_refs(query: str, corpus: Corpus) -> list[str]:
     return [u for u in found if not any(o != u and o.startswith(f"{u}-") for o in found)]
 
 
+EXPANSIONS = frozenset({"rule", "explicit", "sibling", "ref"})
+
+
+@dataclass(frozen=True)
+class RetrievalConfig:
+    """Switches for ablations. Defaults are the production behaviour."""
+
+    recital_weight: float = 1.0  # multiplies the fused (RRF) score of recitals
+    routing: Literal["all", "own"] = "all"  # BM25 in both languages, or the question's only
+    expansions: frozenset[str] = field(default_factory=lambda: EXPANSIONS)
+    rerank: bool = False
+    context_chars: int = 16000  # budget for the passages given to the model (Q&A)
+
+
 class Reranker(Protocol):
     def score(self, query: str, passages: list[str]) -> list[float]: ...
 
@@ -64,21 +80,37 @@ class CrossEncoderReranker:
                                                      show_progress_bar=False)]
 
 
-def rrf(rankings: list[list[str]], c: int = 60) -> list[tuple[str, float]]:
-    """Reciprocal rank fusion: score(d) = sum over rankings of 1 / (c + rank), rank from 1."""
+def rrf(rankings: list[list[str]], c: int = 60,
+        weight: Callable[[str], float] = lambda _: 1.0) -> list[tuple[str, float]]:
+    """Reciprocal rank fusion: score(d) = weight(d) * sum over rankings of 1 / (c + rank)."""
     scores: dict[str, float] = {}
     for ranking in rankings:
         for rank, uid in enumerate(ranking, start=1):
             scores[uid] = scores.get(uid, 0.0) + 1.0 / (c + rank)
-    return sorted(scores.items(), key=lambda x: -x[1])
+    return sorted(((u, s * weight(u)) for u, s in scores.items()), key=lambda x: -x[1])
+
+
+def budget(hits: list[Hit], corpus: Corpus, lang: str, chars: int) -> list[Hit]:
+    """The longest prefix of `hits` whose passages fit in `chars` (at least one hit)."""
+    kept: list[Hit] = []
+    used = 0
+    for h in hits:
+        size = len(corpus.index_text(h.id, lang))
+        if kept and used + size > chars:
+            break
+        kept.append(h)
+        used += size
+    return kept
 
 
 class Retriever:
-    def __init__(self, corpus: Corpus, bm25: dict, dense, reranker: Reranker | None = None):
+    def __init__(self, corpus: Corpus, bm25: dict, dense, reranker: Reranker | None = None,
+                 config: RetrievalConfig | None = None):
         self.corpus = corpus
         self.bm25 = bm25
         self.dense = dense
         self.reranker = reranker
+        self.config = config or RetrievalConfig(rerank=reranker is not None)
 
     def _subtree(self, uid: str) -> list[str]:
         """`uid` and all its descendants with text, in document order (empty if unknown)."""
@@ -93,8 +125,10 @@ class Retriever:
         return out
 
     def search(self, query: str, lang: str, k: int = 8) -> list[Hit]:
-        rankings = [[uid for uid, _ in idx.search(query, CANDIDATES)]
-                    for idx in self.bm25.values()]
+        cfg = self.config
+        indexes = [self.bm25[lang]] if cfg.routing == "own" and lang in self.bm25 \
+            else list(self.bm25.values())
+        rankings = [[uid for uid, _ in idx.search(query, CANDIDATES)] for idx in indexes]
         dense_ids: list[str] = []
         # Each unit has a row per language (and per window), so fetch extra rows until
         # CANDIDATES distinct units are collected.
@@ -105,8 +139,9 @@ class Retriever:
                 break
         rankings.append(dense_ids)
 
-        fused = rrf(rankings)[:RERANK_TOP]
-        if self.reranker and fused:
+        fused = rrf(rankings, weight=lambda uid: cfg.recital_weight
+                    if uid.startswith("recital-") else 1.0)[:RERANK_TOP]
+        if self.reranker and cfg.rerank and fused:
             texts = [self.corpus.index_text(uid, lang) for uid, _ in fused]
             scored = zip([u for u, _ in fused], self.reranker.score(query, texts), strict=True)
             fused = sorted(scored, key=lambda x: -x[1])
@@ -114,13 +149,13 @@ class Retriever:
 
         seen = {h.id for h in hits}
         added = 0
-        for top in explicit_refs(query, self.corpus):
+        for top in explicit_refs(query, self.corpus) if "explicit" in cfg.expansions else []:
             for uid in self._subtree(top) or [top]:
                 if added < MAX_EXPLICIT and uid not in seen:
                     hits.append(Hit(id=uid, score=0.0, via="explicit"))
                     seen.add(uid)
                     added += 1
-        if DATE_QUERY.search(query):
+        if "rule" in cfg.expansions and DATE_QUERY.search(query):
             for top in DATE_UNITS:
                 for uid in self._subtree(top):
                     if uid not in seen:
@@ -129,7 +164,7 @@ class Retriever:
         # Sibling expansion: a hit on one paragraph pulls in the rest of its article (e.g.
         # Art. 50(4) -> Art. 50(1)), whose wording may not match the query.
         added = 0
-        for h in hits[:SIBLING_TOP]:
+        for h in hits[:SIBLING_TOP] if "sibling" in cfg.expansions else []:
             parent = self.corpus.get(h.id, lang).parent_id
             if parent is None:
                 continue
@@ -139,7 +174,7 @@ class Retriever:
                     seen.add(sib.id)
                     added += 1
         added = 0
-        for h in [h for h in hits if h.via == "search"]:
+        for h in [h for h in hits if h.via == "search" and "ref" in cfg.expansions]:
             for ref in self.corpus.get(h.id, lang).refs:
                 if added >= MAX_REFS:
                     break

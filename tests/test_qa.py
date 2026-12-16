@@ -225,3 +225,13 @@ def test_reworded_quote_is_rejected():
                            "machine", [src])
     assert not quote_found("natural persons informed developed designed AI systems providers "
                            "ensure", [src])  # same words, scrambled order
+
+
+def test_context_respects_the_retriever_budget(fixture_corpus):
+    from kompass.retrieve import RetrievalConfig
+
+    llm, ret = FakeLLM(reply(claim("x", ["art-50-4"], Q4))), FakeRetriever(RETRIEVED)
+    ret.config = RetrievalConfig(context_chars=1)
+    a = answer("Who must disclose deep fakes?", ret, fixture_corpus, llm, lang="en")
+    assert a.retrieved == ["art-50-4"]  # only the first passage fits
+    assert 'id="art-50-1"' not in llm.calls[0][1]

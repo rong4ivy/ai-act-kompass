@@ -185,3 +185,46 @@ def test_explicit_reference_does_not_add_its_ancestors():
     from kompass.retrieve import explicit_refs
 
     assert explicit_refs("Was verlangt Art. 5 Abs. 1 lit. f?", _art5_corpus()) == ["art-5-1-f"]
+
+
+def test_recital_weight_demotes_recitals():
+    from kompass.retrieve import rrf
+
+    rankings = [["recital-12", "art-3-pt-1"], ["recital-12", "art-3-pt-1"]]
+    assert rrf(rankings)[0][0] == "recital-12"
+    w = rrf(rankings, weight=lambda uid: 0.5 if uid.startswith("recital-") else 1.0)
+    assert w[0][0] == "art-3-pt-1"
+
+
+def test_routing_own_uses_question_language_bm25_only():
+    from kompass.retrieve import RetrievalConfig
+
+    class Exploding(FixedBM25):
+        def search(self, query, k):
+            raise AssertionError("EN index must not be used for a DE question")
+
+    r = Retriever(_art5_corpus(), {"en": Exploding([]), "de": FixedBM25(["art-4"])},
+                  FixedDense([("art-4", "de")]), config=RetrievalConfig(routing="own"))
+    assert [h.id for h in r.search("Literacy", "de", k=1)] == ["art-4"]
+
+
+def test_expansions_can_be_switched_off():
+    from kompass.retrieve import RetrievalConfig
+
+    r = Retriever(_art5_corpus(), {"en": FixedBM25(["art-5-1-f"]), "de": FixedBM25([])},
+                  FixedDense([]), config=RetrievalConfig(expansions=frozenset()))
+    hits = r.search("Ab wann gilt Art. 4?", "en", k=8)
+    assert hits and all(h.via == "search" for h in hits)
+
+
+def test_budget_keeps_order_and_cuts_at_chars():
+    from kompass.models import Hit
+    from kompass.retrieve import budget
+
+    c = _art5_corpus()
+    hits = [Hit(id=u, score=0.0, via=v) for u, v in
+            [("art-5-1-f", "search"), ("art-4", "search"), ("art-5-1", "sibling")]]
+    sizes = [len(c.index_text(h.id, "en")) for h in hits]
+    kept = budget(hits, c, "en", sizes[0] + sizes[1])
+    assert [h.id for h in kept] == ["art-5-1-f", "art-4"]
+    assert [h.id for h in budget(hits, c, "en", 1)] == ["art-5-1-f"]  # never empty

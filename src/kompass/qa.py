@@ -81,7 +81,13 @@ def answer_stream(question: str, retriever, corpus: Corpus, llm: LLM, lang: str,
     meta = {"lang": lang, "prompt_tokens": 0, "completion_tokens": 0, "cited": [],
             "dropped": [], "dropped_claims": 0, "abstained": True, "error_type": None}
     yield "stage", {"stage": "retrieving"}
-    retrieved = [h.id for h in retriever.search(question, lang, k=k)]
+    hits = retriever.search(question, lang, k=k)
+    config = getattr(retriever, "config", None)
+    if config is not None:
+        from kompass.retrieve import budget
+
+        hits = budget(hits, corpus, lang, config.context_chars)
+    retrieved = [h.id for h in hits]
     meta["retrieved"] = retrieved
 
     result = Answer(question_lang=lang, text=ABSTAIN[lang], citations=[], abstained=True,
