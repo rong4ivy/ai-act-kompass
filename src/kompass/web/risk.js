@@ -39,6 +39,11 @@ const ROLES = {
   deployer: { de: "Als Betreiber", en: "As deployer" },
 };
 
+const INCOMPLETE = {
+  de: (list) => `Achtung: Folgende Prüfungen sind nicht abgeschlossen: ${list}. Das Ergebnis kann sich ändern.`,
+  en: (list) => `Note: these checks are not complete: ${list}. The result may change.`,
+};
+
 export const stageLabel = (stage, lang) => STAGES[stage]?.[lang] ?? stage;
 export const roleLabel = (role, lang) => ROLES[role]?.[lang] ?? role;
 
@@ -55,5 +60,9 @@ export function reportModel(report, lang) {
       tone: c.skipped ? "skipped" : c.verdict,
     };
   });
-  return { category: { label: style[lang], tone: style.tone }, checks };
+  const incomplete = report.incomplete ?? [];
+  const incompleteNote = incomplete.length
+    ? INCOMPLETE[lang](incomplete.map((n) => stageLabel(n, lang)).join(", "))
+    : null;
+  return { category: { label: style[lang], tone: style.tone }, checks, incompleteNote };
 }

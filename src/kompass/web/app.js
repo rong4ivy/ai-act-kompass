@@ -381,6 +381,7 @@ function renderReport(r) {
   const banner = el("div", `banner tone-${m.category.tone}`);
   banner.append(el("span", "banner-kicker", t("resultFor")), el("strong", null, m.category.label));
   card.append(banner);
+  if (m.incompleteNote) card.append(el("p", "message warn", m.incompleteNote));
 
   card.append(el("h3", "sources-title", t("reportSteps")));
   const steps = el("ol", "steps");

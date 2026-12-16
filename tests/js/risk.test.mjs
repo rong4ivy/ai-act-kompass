@@ -45,3 +45,15 @@ test("stage labels", () => {
   assert.equal(stageLabel("high_risk", "de"), "Hochrisiko-Einstufung (Art. 6, Anhang III)");
   assert.equal(stageLabel("nope", "en"), "nope");
 });
+
+test("reportModel: incomplete checks produce a warning, none otherwise", async () => {
+  const { reportModel } = await import("../../src/kompass/web/risk.js");
+  const base = { category: "high_risk", checks: [] };
+  const de = reportModel({ ...base, incomplete: ["prohibited"] }, "de");
+  assert.match(de.incompleteNote, /nicht abgeschlossen/);
+  assert.match(de.incompleteNote, /Verbotene Praktiken \(Art\. 5\)/);
+  assert.match(reportModel({ ...base, incomplete: ["prohibited", "scope"] }, "en").incompleteNote,
+    /not complete: Prohibited practices \(Art\. 5\), Scope \(Art\. 2\)/);
+  assert.equal(reportModel(base, "de").incompleteNote, null); // old reports without the field
+  assert.equal(reportModel({ ...base, incomplete: [] }, "en").incompleteNote, null);
+});

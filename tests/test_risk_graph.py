@@ -144,3 +144,17 @@ def test_compile_report_shows_new_prohibition_date():
     report = compile_report(state)
     assert report["category"] == "prohibited"
     assert "2026-12-02" in {d["date"] for d in report["dates"]}
+
+
+def test_report_lists_incomplete_checks():
+    from kompass.risk.graph import compile_report
+    from kompass.risk.models import CheckResult, Facts
+
+    checks = {"scope": CheckResult(check="scope", verdict="in_scope", citations=["art-2-1"]),
+              "prohibited": CheckResult(check="prohibited", verdict="unclear"),
+              "high_risk": CheckResult(check="high_risk", verdict="high_risk",
+                                       citations=["annex-iii-4-a"]),
+              "transparency": CheckResult(check="transparency", verdict="not_applicable",
+                                          citations=["art-50-1"])}
+    r = compile_report({"lang": "de", "facts": Facts(role="provider"), "checks": checks})
+    assert r["category"] == "high_risk" and r["incomplete"] == ["prohibited"]

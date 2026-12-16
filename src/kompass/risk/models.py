@@ -50,6 +50,7 @@ class Report(BaseModel):
     dates: list[dict]
     dates_note: str
     gpai_note: dict | None = None
+    incomplete: list[str] = []  # checks without a decision that the category must not hide
     assumptions: list[str]
     disclaimer: str
     error: str | None = None
