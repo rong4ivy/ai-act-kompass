@@ -19,7 +19,8 @@ DATE_QUERY = re.compile(
     r"\b(ab wann|bis wann|wann gilt|wann gelten|wann muss|frist|fristen|stichtag|geltungsbeginn|"
     r"from when|until when|when do|when does|when will|deadline|deadlines|apply from|"
     r"transition period|übergangsfrist|ab welchem datum|seit wann|in kraft|inkrafttreten|by when|"
-    r"take effect|takes effect|in force|effective from|effective date|schon jetzt|already apply|übergang)\w*",
+    r"take effect|takes effect|in force|effective from|effective date|schon jetzt|already apply|"
+    r"übergang)\w*",
     re.IGNORECASE)
 DATE_UNITS = ("art-113", "art-111")
 MAX_EXPLICIT = 8  # units added for provisions the question names ("Art. 5 Abs. 1 lit. f")
