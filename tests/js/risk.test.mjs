@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CATEGORY_STYLE, reportModel, stageLabel } from "../../src/kompass/web/risk.js";
+import { STRINGS as STRINGS_I18N } from "../../src/kompass/web/i18n.js";
 
 const report = (over = {}) => ({
   lang: "de", category: "high_risk",
@@ -44,4 +45,21 @@ test("unknown category falls back to the unclear style", () => {
 test("stage labels", () => {
   assert.equal(stageLabel("high_risk", "de"), "Hochrisiko-Einstufung (Art. 6, Anhang III)");
   assert.equal(stageLabel("nope", "en"), "nope");
+});
+
+test("reportModel: incomplete checks produce a warning, none otherwise", async () => {
+  const { reportModel } = await import("../../src/kompass/web/risk.js");
+  const base = { category: "high_risk", checks: [] };
+  const de = reportModel({ ...base, incomplete: ["prohibited"] }, "de");
+  assert.match(de.incompleteNote, /nicht abgeschlossen/);
+  assert.match(de.incompleteNote, /Verbotene Praktiken \(Art\. 5\)/);
+  assert.match(reportModel({ ...base, incomplete: ["prohibited", "scope"] }, "en").incompleteNote,
+    /not complete: Prohibited practices \(Art\. 5\), Scope \(Art\. 2\)/);
+  assert.equal(reportModel(base, "de").incompleteNote, null); // old reports without the field
+  assert.equal(reportModel({ ...base, incomplete: [] }, "en").incompleteNote, null);
+});
+
+test("risk page warns that missing facts make the result less certain", () => {
+  assert.match(STRINGS_I18N.de.riskUncertainty, /unvollständig|widersprüchlich/);
+  assert.match(STRINGS_I18N.en.riskUncertainty, /incomplete|contradictory/);
 });

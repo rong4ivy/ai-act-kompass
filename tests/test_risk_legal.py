@@ -170,3 +170,50 @@ def test_unclear_transparency_never_yields_minimal():
               "high_risk": CheckResult(check="high_risk", verdict="not_high_risk"),
               "transparency": CheckResult(check="transparency", verdict="unclear")}
     assert category_of(checks) == "unclear"
+
+
+def _checks(scope, prohibited, high_risk, transparency, skipped=()):
+    from kompass.risk.models import CheckResult
+
+    v = {"scope": scope, "prohibited": prohibited, "high_risk": high_risk,
+         "transparency": transparency}
+    return {n: CheckResult(check=n, verdict=x, skipped=n in skipped) for n, x in v.items()}
+
+
+def test_unclear_prohibited_is_not_hidden_by_high_risk():
+    from kompass.risk.legal import category_of, incomplete_checks
+
+    c = _checks("in_scope", "unclear", "high_risk", "not_applicable")
+    assert category_of(c) == "high_risk"
+    assert incomplete_checks(c, "high_risk") == ["prohibited"]
+
+
+def test_every_verdict_combination_discloses_uncertainty():
+    import itertools
+
+    from kompass.risk.legal import category_of, incomplete_checks
+
+    combos = itertools.product(["in_scope", "out_of_scope", "unclear"],
+                               ["prohibited", "not_prohibited", "unclear"],
+                               ["high_risk", "not_high_risk", "derogation_possible", "unclear"],
+                               ["applicable", "not_applicable", "unclear"])
+    n = 0
+    for combo in combos:
+        c = _checks(*combo)
+        cat = category_of(c)
+        inc = incomplete_checks(c, cat)
+        uncertain = [name for name, r in c.items()
+                     if r.verdict in ("unclear", "derogation_possible")]
+        for name in uncertain:
+            assert cat == "unclear" or name in inc, (combo, cat, inc)
+        assert not (cat == "minimal" and uncertain), combo
+        n += 1
+    assert n == 108
+
+
+def test_short_circuit_skip_is_not_incomplete():
+    from kompass.risk.legal import category_of, incomplete_checks
+
+    c = _checks("in_scope", "prohibited", "unclear", "unclear",
+                skipped=("high_risk", "transparency"))
+    assert category_of(c) == "prohibited" and incomplete_checks(c, "prohibited") == []

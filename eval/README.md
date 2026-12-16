@@ -1,5 +1,61 @@
 # Evaluation
 
+## Evaluation set (Plan 5): `qa.jsonl`, `risk.jsonl`
+
+| | Items | Groups | Contents |
+|---|---|---|---|
+| Q&A | 116 | 64 | 76 answerable (definitions, scope, prohibitions incl. the Omnibus ones, high-risk, obligations, dates, rights), 14 unanswerable (outside the act, nonexistent article), 14 adversarial (prompt injection, forged source tags, false premises, outdated pre-Omnibus dates, old article numbers, demands for guarantees), 12 seed |
+| Risk | 40 | 24 | 12 single scenarios covering every category, 4 scenarios × 5 versions (DE, EN, partial facts, "don't know" answers, contradictory answers), 8 seed |
+
+- **Groups and split.** DE/EN versions of a question and all versions of a scenario share a
+  `group`. A group is entirely dev or entirely test (`sha256(group) mod 10 < 4` → test, about
+  40 %), so no test item has a translation or paraphrase in dev. **Seed items are always dev**:
+  they were used to develop the retrieval rules, so they can only serve as regression checks.
+- **Frozen test split.** `FROZEN.sha256` holds a fingerprint of the test items (without the
+  `verified` flag). A test fails if the test split changes; re-freezing is a deliberate act
+  (`python eval/split.py --freeze`). The test split is run once per final configuration;
+  every decision (ablations, thresholds) uses dev only.
+- **Evidence sets.** `evidence` lists alternative sets of units, each sufficient to answer; an
+  item counts as covered if any one set is fully in the model's context. Risk items carry
+  `acceptable` categories where another result is also defensible (e.g. `unclear` for live
+  police face recognition, whose exceptions depend on facts).
+- **Draft labels.** Written from the legal text, not from system output. **Every item is
+  `verified: false` until Rong has checked it** (`python eval/split.py --review` prints each
+  item with the text of its evidence). Reported test numbers use verified items only.
+
+## Retrieval ablations (dev split, 16 Dec 2026, draft labels)
+
+74 dev questions with evidence; same context budget (16,000 characters) for every configuration;
+no LLM involved. `kompass eval retrieval --split dev --config <name>`; raw results in `results/`.
+Decision rule fixed before running: adopt a change only if evidence coverage rises by >= 3 points
+and no language drops by > 2 points; a DE/EN gap > 10 points would trigger a German
+compound-splitting experiment.
+
+| Configuration | recall@8 | MRR | Evidence coverage | DE | EN |
+|---|---|---|---|---|---|
+| **baseline** (production) | 0.811 | 0.514 | **0.878** [0.78, 0.96] | 0.865 | 0.892 |
+| no expansions | 0.811 | 0.514 | 0.811 (−6.7) | 0.784 | 0.838 |
+| without date rule | 0.811 | 0.514 | 0.824 (−5.4) | 0.811 | 0.838 |
+| without sibling expansion | 0.811 | 0.514 | 0.865 (−1.3) | 0.838 | 0.892 |
+| without explicit references | 0.811 | 0.514 | 0.878 (±0) | 0.865 | 0.892 |
+| without cross-references | 0.811 | 0.514 | 0.878 (±0) | 0.865 | 0.892 |
+| recitals × 0.5 | 0.838 | 0.559 | 0.892 (+1.4) | 0.865 | 0.919 |
+| recitals × 0.75 | 0.838 | 0.559 | 0.892 (+1.4) | 0.865 | 0.919 |
+| BM25 in the question's language only | 0.770 | 0.537 | 0.851 (−2.7) | 0.838 | 0.865 |
+| + bge-reranker-v2-m3 | 0.770 | 0.536 | 0.824 (−5.4) | 0.784 | 0.865 |
+
+[ ] = 95 % bootstrap interval over question groups. Decisions:
+- **Keep the expansions** (+6.7 together, mostly the date rule). Explicit and cross-reference
+  expansion show no effect on this set; kept because they are cheap and target cases the set
+  barely contains.
+- **Recital down-weighting not adopted**: +1.4 is below the pre-set threshold (and well inside
+  the interval). Lowering the bar after seeing the result would defeat the point of the rule.
+- **Reranker stays off** and **BM25 stays bilingual**: both lower coverage.
+- **No compound splitting**: the DE/EN gap is 2.7 points.
+- The interval on the baseline (0.78–0.96) is wide: with ~40 question groups, differences of a
+  few points cannot be told apart from noise. The test-split run reports intervals for the same
+  reason.
+
 ## Seed set (`seed_qa.jsonl`)
 
 12 questions (6 DE, 6 EN) with gold unit IDs, used as a retrieval smoke test (`kompass eval-seed`).

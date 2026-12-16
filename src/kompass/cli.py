@@ -1,6 +1,7 @@
 """Command-line interface: `kompass fetch | build | ask | classify | eval-seed | eval-risk-seed |
 serve`."""
 
+import json
 from pathlib import Path
 
 import typer
@@ -80,6 +81,65 @@ def eval_seed(
     retriever, _ = _load(rerank)
     m = seed_metrics(load_items(path), retriever)
     typer.echo(f"n={m['n']}  recall@8={m['recall@8']:.3f}  mrr={m['mrr']:.3f}")
+
+
+@app.command("eval")
+def eval_(
+    part: str = typer.Argument(..., help="retrieval | qa | risk"),
+    split: str = typer.Option("dev", "--split", help="dev or test"),
+    config: str = typer.Option("baseline", "--config", help="named retrieval configuration"),
+    repeat: int = typer.Option(1, "--repeat"),
+    yes: bool = typer.Option(False, "--yes", help="confirm the estimated LLM cost"),
+    out: str = typer.Option("", "--out", help="result file (default: eval/results/...)"),
+) -> None:
+    """Evaluate on the grouped dev/test set (test: verified items only)."""
+    import datetime
+
+    from kompass import evaluate
+    from kompass.evaldata import load_qa, load_risk, select
+
+    if part not in ("retrieval", "qa", "risk") or split not in ("dev", "test") \
+            or config not in evaluate.CONFIGS:
+        raise typer.BadParameter(f"part/split/config; configs: {', '.join(evaluate.CONFIGS)}")
+    verified_only = split == "test"
+    items = select(load_risk(Path("eval/risk.jsonl")) if part == "risk"
+                   else load_qa(Path("eval/qa.jsonl")), split, verified_only)
+    if part != "retrieval":
+        eur = evaluate.estimate_eur(part, len(items), repeat)
+        typer.echo(f"{len(items)} items x {repeat}: estimated cost up to EUR {eur:.2f}")
+        if not yes:
+            typer.echo("Re-run with --yes to start (calls the Mistral API).")
+            raise typer.Exit(1)
+    cfg = evaluate.CONFIGS[config]
+    retriever, corpus = _load(cfg.rerank)
+    retriever.config = cfg
+    if part == "retrieval":
+        result = evaluate.retrieval_metrics(items, retriever, corpus)
+    elif part == "qa":
+        from kompass.llm import MistralLLM
+        from kompass.qa import answer
+
+        meter = evaluate.Meter(_llm())
+        judge = evaluate.make_judge(MistralLLM(model=evaluate.JUDGE_MODEL))
+        result = evaluate.answer_metrics(
+            items, lambda it: answer(it.question, retriever, corpus, meter, lang=it.lang),
+            judge, corpus, repeat=repeat, meter=meter)
+    else:
+        from kompass.risk.graph import run_stream
+        from kompass.risk.nodes import Deps
+
+        meter = evaluate.Meter(_llm())
+        deps = Deps(retriever=retriever, corpus=corpus, llm=meter)
+        result = evaluate.risk_metrics(
+            items, lambda d, a, lang: list(run_stream(d, a, lang, deps))[-1], repeat=repeat,
+            meter=meter)
+    result.update(part=part, split=split, config=config, repeat=repeat, items=len(items))
+    path = Path(out or f"eval/results/{datetime.date.today()}-{part}-{config}-{split}.json")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    summary = {k: v for k, v in result.items() if k not in ("records", "confusion", "ci")}
+    typer.echo(json.dumps(summary, ensure_ascii=False))
+    typer.echo(f"-> {path}")
 
 
 def _risk_runner(rerank: bool):
@@ -192,6 +252,7 @@ def serve(
 
     retriever, corpus = _load(rerank)
     app_ = api.create_app(retriever, corpus, _llm(), limits=Limits.from_env())
+    # One process only: rate limits and the spend counter live in memory (tests/test_limits.py).
     uvicorn.run(app_, host=host, port=port, access_log=False,
                 proxy_headers=False)  # client IPs are handled by kompass.limits.client_ip
 
@@ -216,6 +277,8 @@ def build(
 
     corpus = Corpus.build(raw)
     corpus.save(corpus_dir)
+    (corpus_dir / "amended_conflicts.json").write_text(
+        json.dumps(corpus.amended_conflicts, indent=1) + "\n", encoding="utf-8")
     edges = {lang: sum(len(corpus.get(i, lang).refs) for i in corpus.ids) for lang in ("en", "de")}
     typer.echo(f"corpus: {len(corpus.ids)} units per language, edges en={edges['en']} "
                f"de={edges['de']} -> {corpus_dir}")

@@ -1,5 +1,5 @@
 // DOM wiring. All model and source text is inserted with textContent — never innerHTML.
-import { segments, parseSSE, versionNote } from "./answer.js";
+import { answerNotes, segments, parseSSE, versionNote } from "./answer.js";
 import { STRINGS, pickLang } from "./i18n.js";
 import { reportModel, roleLabel, stageLabel } from "./risk.js";
 
@@ -149,6 +149,7 @@ function renderAnswer(a) {
     else p.append(citeButton(seg.id, labels.get(seg.id), a.question_lang));
   }
   card.append(p);
+  for (const note of answerNotes(a, a.question_lang)) card.append(el("p", "muted small", note));
   if (a.abstained) card.append(el("p", "muted small", t("abstainHint")));
   if (a.sources.length) {
     card.append(el("h3", "sources-title", t("sources")));
@@ -380,6 +381,8 @@ function renderReport(r) {
   const banner = el("div", `banner tone-${m.category.tone}`);
   banner.append(el("span", "banner-kicker", t("resultFor")), el("strong", null, m.category.label));
   card.append(banner);
+  if (m.incompleteNote) card.append(el("p", "message warn", m.incompleteNote));
+  card.append(el("p", "muted small", t("riskUncertainty")));
 
   card.append(el("h3", "sources-title", t("reportSteps")));
   const steps = el("ol", "steps");

@@ -5,12 +5,15 @@
 **Live: [aiactkompass.eu](https://aiactkompass.eu)**
 
 A German-first, bilingual (DE/EN) assistant for the **EU AI Act** (Regulation (EU) 2024/1689).
-It answers questions with **paragraph-level citations** (e.g. `art-50-4` = Art. 50(4)) and refuses to
-answer when the act does not support an answer.
+It answers questions with **paragraph-level citations** (e.g. `art-50-4` = Art. 50(4)), shows a claim
+only when its quoted passage is found in the cited provision, and refuses to answer when the act
+does not support an answer. A LangGraph risk check gives a first classification of an AI system.
 
-> Status: work in progress. Plans 1–4 of 5 are done: corpus, retrieval and cited Q&A; the web
-> service and bilingual page; the risk check; and the Digital Omnibus version plus production
-> operations (limits, container, CI). Going live and a full published evaluation follow.
+**Evaluation** ([report](eval/REPORT.md)), frozen test split: 0.9 % of 333 judged claims unsupported
+by their citation; 96 % of unanswerable questions refused; no dangerous misclassification in the risk
+check. It also exposed two open problems: retrieving complete legal evidence (64 % coverage) and
+calibrating uncertainty (only 5 of 30 runs say "unclear" when that is right). This is an evaluated
+research prototype, not a dependable legal classifier: check results against the cited provisions.
 
 ## How it works
 
@@ -80,8 +83,9 @@ LLM sits behind an interface, so a self-hosted model can replace it later.
 
 ## Evaluation
 
-See [`eval/README.md`](eval/README.md). At this stage there is only a 12-question seed set with
-draft labels, plus 8 risk scenarios. The numbers there are a smoke test, not a quality claim.
+Results: [`eval/REPORT.md`](eval/REPORT.md). Data, splits and dev ablations: [`eval/README.md`](eval/README.md).
+`kompass eval {retrieval|qa|risk} --split dev|test` reproduces them (LLM runs print a cost
+estimate and need `--yes`).
 
 ## Source and disclaimer
 

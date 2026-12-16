@@ -64,6 +64,20 @@ def category_of(checks: dict[str, CheckResult]) -> str:
     return "minimal"
 
 
+CHECK_ORDER = ("scope", "prohibited", "high_risk", "transparency")
+
+
+def incomplete_checks(checks: dict[str, CheckResult], category: str) -> list[str]:
+    """Checks that ran but did not reach a decision, so a non-"unclear" category does not hide
+    them (e.g. high_risk while the prohibited-practices check is still unclear). Checks skipped
+    because an earlier check already decided the case are not incomplete."""
+    if category == "unclear":
+        return []
+    return [name for name in CHECK_ORDER
+            if (c := checks.get(name)) is not None and not c.skipped
+            and c.verdict in ("unclear", "derogation_possible")]
+
+
 def _item(de: str, en: str, citations: list[str], lang: str) -> dict:
     return {"text": de if lang == "de" else en, "citations": citations}
 

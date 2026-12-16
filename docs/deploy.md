@@ -129,7 +129,10 @@ Technical:
 
 - Price estimate for the spend cap: `KOMPASS_EUR_PER_MTOK_IN` / `_OUT` (default 0.1 / 0.3 EUR per
   million tokens for mistral-small). Check Mistral's price list and adjust.
-- `max-instances 1` keeps the in-memory limits in one place and the bill bounded.
+- `max-instances 1` keeps the in-memory limits in one place and the bill bounded; `kompass serve`
+  runs a single process for the same reason (tested). The spend cap is checked before and booked
+  after each model call, so concurrent requests can overshoot it slightly: it is a soft cap. The
+  Mistral console limit is the hard stop.
 
 ## Alternative: own server (Docker + Caddy)
 

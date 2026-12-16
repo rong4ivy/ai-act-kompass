@@ -17,7 +17,7 @@ from langgraph.graph import END, START, StateGraph
 from kompass.lang import detect_lang
 from kompass.llm import LLMError
 from kompass.risk import nodes
-from kompass.risk.legal import DATES_NOTE, category_of, dates, obligations
+from kompass.risk.legal import DATES_NOTE, category_of, dates, incomplete_checks, obligations
 from kompass.risk.models import CheckResult, Facts, Report
 
 log = logging.getLogger("kompass.risk")
@@ -143,6 +143,7 @@ def compile_report(state: dict) -> dict:
                     prohibited_citations=by_name["prohibited"].citations),
         dates_note=DATES_NOTE[lang],
         gpai_note=gpai_note, assumptions=list(dict.fromkeys(assumptions)),
+        incomplete=incomplete_checks(by_name, category),
         disclaimer=DISCLAIMER[lang],
     ).model_dump()
 

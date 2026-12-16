@@ -48,3 +48,12 @@ test("versionNote: amended units get a badge text, unchanged and recitals get no
   assert.equal(versionNote({ amended: null, version: "cons-2026-07-27" }, "en"), null);
   assert.equal(versionNote({ amended: null, version: "oj-2024" }, "de"), null);
 });
+
+test("answerNotes: partial note only when partial", async () => {
+  const { answerNotes } = await import("../../src/kompass/web/answer.js");
+  assert.deepEqual(answerNotes({ partial: true }, "de"), [STRINGS.de.partialNote]);
+  assert.deepEqual(answerNotes({ partial: true }, "en"), [STRINGS.en.partialNote]);
+  assert.deepEqual(answerNotes({ partial: false }, "de"), []);
+  assert.deepEqual(answerNotes({}, "en"), []); // old responses without the field
+  assert.match(STRINGS.de.partialNote, /weggelassen/);
+});

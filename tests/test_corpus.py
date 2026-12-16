@@ -117,3 +117,27 @@ def test_real_corpus_is_consolidated():
     assert c.exists("art-5-1-ba") and c.exists("art-4a") and not c.exists("art-10-5")
     assert c.get("art-5-1-ba", "en").amended == "inserted"
     assert "2 December 2027" in c.get("art-113-pt-c-i", "en").text
+
+
+def test_amendment_conflicts_are_recorded(tmp_path):
+    from kompass.corpus import Corpus
+
+    (tmp_path / "a").mkdir()
+    (tmp_path / "b").mkdir()
+    base = Corpus.build(_raw_dir(tmp_path / "a")).amended_conflicts
+    raw = _raw_dir(tmp_path / "b")
+    de = raw / "aiact_de_cons.xhtml"
+    de.write_bytes(de.read_bytes().replace(b'title="32026R1744: REPLACED"', b'title="x"', 1))
+    c = Corpus.build(raw)
+    new = [x for x in c.amended_conflicts if x not in base]
+    assert new, "the removed DE marker must be reported"
+    for conflict in new:
+        assert conflict["en"] == "replaced" and conflict["de"] is None
+        assert c.get(conflict["id"], "de").amended == "replaced"  # EN still decides the badge
+
+
+def test_real_conflicts_in_the_official_text_are_reported(tmp_path):
+    from kompass.corpus import Corpus
+
+    conflicts = Corpus.build(_raw_dir(tmp_path)).amended_conflicts
+    assert {"id": "art-3-pt-40", "en": None, "de": "replaced"} in conflicts

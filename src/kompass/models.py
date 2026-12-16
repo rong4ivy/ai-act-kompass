@@ -26,17 +26,29 @@ class Unit(BaseModel):
 
 
 class Hit(BaseModel):
-    """A retrieved unit. `via` is "ref", "sibling" or "rule" for units added by expansion."""
+    """A retrieved unit. `via` is "explicit", "ref", "sibling" or "rule" for units added by
+    expansion."""
 
     id: str
     score: float
-    via: Literal["search", "ref", "sibling", "rule"] = "search"
+    via: Literal["search", "explicit", "ref", "sibling", "rule"] = "search"
+
+
+class Claim(BaseModel):
+    """One statement of an answer, with the units it cites and a verbatim supporting quote."""
+
+    text: str
+    citations: list[str]
+    quote: str
 
 
 class Answer(BaseModel):
     question_lang: str
-    text: str
+    text: str  # claims joined, each followed by its [unit-id] markers
     citations: list[str]
     abstained: bool
     retrieved: list[str]
     error: str | None = None
+    claims: list[Claim] = []
+    partial: bool = False  # some claims were dropped because their quote was not in a source
+    dropped_claims: int = 0

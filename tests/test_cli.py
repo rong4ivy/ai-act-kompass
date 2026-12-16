@@ -13,8 +13,9 @@ def patch(monkeypatch, fixture_corpus, llm):
 
 def test_ask_prints_answer_and_sources(monkeypatch, fixture_corpus):
     patch(monkeypatch, fixture_corpus, FakeLLM(
-        {"answer": "Deployers must disclose deep fakes [art-50-4].", "citations": ["art-50-4"],
-         "unsupported": False}))
+        {"claims": [{"text": "Deployers must disclose deep fakes.", "citations": ["art-50-4"],
+                         "quote": "Deployers of an AI system that generates or manipulates image"}],
+             "unsupported": False}))
     res = runner.invoke(cli.app, ["ask", "Who must disclose deep fakes?", "--lang", "en"])
     assert res.exit_code == 0, res.output
     assert "Deployers must disclose deep fakes" in res.output
