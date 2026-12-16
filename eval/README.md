@@ -23,6 +23,39 @@
   `verified: false` until Rong has checked it** (`python eval/split.py --review` prints each
   item with the text of its evidence). Reported test numbers use verified items only.
 
+## Retrieval ablations (dev split, 16 Dec 2026, draft labels)
+
+74 dev questions with evidence; same context budget (16,000 characters) for every configuration;
+no LLM involved. `kompass eval retrieval --split dev --config <name>`; raw results in `results/`.
+Decision rule fixed before running: adopt a change only if evidence coverage rises by >= 3 points
+and no language drops by > 2 points; a DE/EN gap > 10 points would trigger a German
+compound-splitting experiment.
+
+| Configuration | recall@8 | MRR | Evidence coverage | DE | EN |
+|---|---|---|---|---|---|
+| **baseline** (production) | 0.811 | 0.514 | **0.878** [0.78, 0.96] | 0.865 | 0.892 |
+| no expansions | 0.811 | 0.514 | 0.811 (−6.7) | 0.784 | 0.838 |
+| without date rule | 0.811 | 0.514 | 0.824 (−5.4) | 0.811 | 0.838 |
+| without sibling expansion | 0.811 | 0.514 | 0.865 (−1.3) | 0.838 | 0.892 |
+| without explicit references | 0.811 | 0.514 | 0.878 (±0) | 0.865 | 0.892 |
+| without cross-references | 0.811 | 0.514 | 0.878 (±0) | 0.865 | 0.892 |
+| recitals × 0.5 | 0.838 | 0.559 | 0.892 (+1.4) | 0.865 | 0.919 |
+| recitals × 0.75 | 0.838 | 0.559 | 0.892 (+1.4) | 0.865 | 0.919 |
+| BM25 in the question's language only | 0.770 | 0.537 | 0.851 (−2.7) | 0.838 | 0.865 |
+| + bge-reranker-v2-m3 | 0.770 | 0.536 | 0.824 (−5.4) | 0.784 | 0.865 |
+
+[ ] = 95 % bootstrap interval over question groups. Decisions:
+- **Keep the expansions** (+6.7 together, mostly the date rule). Explicit and cross-reference
+  expansion show no effect on this set; kept because they are cheap and target cases the set
+  barely contains.
+- **Recital down-weighting not adopted**: +1.4 is below the pre-set threshold (and well inside
+  the interval). Lowering the bar after seeing the result would defeat the point of the rule.
+- **Reranker stays off** and **BM25 stays bilingual**: both lower coverage.
+- **No compound splitting**: the DE/EN gap is 2.7 points.
+- The interval on the baseline (0.78–0.96) is wide: with ~40 question groups, differences of a
+  few points cannot be told apart from noise. The test-split run reports intervals for the same
+  reason.
+
 ## Seed set (`seed_qa.jsonl`)
 
 12 questions (6 DE, 6 EN) with gold unit IDs, used as a retrieval smoke test (`kompass eval-seed`).
