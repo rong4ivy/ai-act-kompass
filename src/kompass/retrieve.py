@@ -52,7 +52,11 @@ def explicit_refs(query: str, corpus: Corpus) -> list[str]:
     return [u for u in found if not any(o != u and o.startswith(f"{u}-") for o in found)]
 
 
-EXPANSIONS = frozenset({"definition", "rule", "explicit", "sibling", "ref"})
+# Production expansions. "list" (complete legal lists) is implemented but off: on dev it raised
+# evidence coverage by only 0.9 points (Plan 6, below the pre-set 3-point threshold).
+DEFAULT_EXPANSIONS = frozenset({"definition", "rule", "explicit", "sibling", "ref"})
+EXPANSIONS = DEFAULT_EXPANSIONS | {"list"}
+LIST_TOP = 5  # search hits whose legal list is completed
 
 
 @dataclass(frozen=True)
@@ -61,9 +65,12 @@ class RetrievalConfig:
 
     recital_weight: float = 1.0  # multiplies the fused (RRF) score of recitals
     routing: Literal["all", "own"] = "all"  # BM25 in both languages, or the question's only
-    expansions: frozenset[str] = field(default_factory=lambda: EXPANSIONS)
+    expansions: frozenset[str] = field(default_factory=lambda: DEFAULT_EXPANSIONS)
     rerank: bool = False
     context_chars: int = 16000  # budget for the passages given to the model (Q&A)
+    # Children of an included parent sent with their own text only. Off: it cut context by 12 %
+    # on dev without changing coverage, and its effect on answers is not yet measured.
+    compact: bool = False
 
 
 class Reranker(Protocol):
@@ -91,12 +98,15 @@ def rrf(rankings: list[list[str]], c: int = 60,
     return sorted(((u, s * weight(u)) for u, s in scores.items()), key=lambda x: -x[1])
 
 
-def budget(hits: list[Hit], corpus: Corpus, lang: str, chars: int) -> list[Hit]:
-    """The longest prefix of `hits` whose passages fit in `chars` (at least one hit)."""
+def budget(hits: list[Hit], corpus: Corpus, lang: str, chars: int,
+           compact: bool = False) -> list[Hit]:
+    """The longest prefix of `hits` whose passages fit in `chars` (at least one hit). With
+    `compact`, a unit whose ancestor is already kept counts with its compact prompt text."""
     kept: list[Hit] = []
     used = 0
     for h in hits:
-        size = len(corpus.index_text(h.id, lang))
+        size = len(corpus.prompt_text(h.id, lang, {k.id for k in kept}) if compact
+                   else corpus.index_text(h.id, lang))
         if kept and used + size > chars:
             break
         kept.append(h)
@@ -159,6 +169,13 @@ class Retriever:
                 if uid not in seen:
                     hits.append(Hit(id=uid, score=0.0, via="definition"))
                     seen.add(uid)
+        if "list" in cfg.expansions:
+            for h in [h for h in hits if h.via == "search"][:LIST_TOP]:
+                intro = self.corpus.list_of(h.id)
+                for uid in self.corpus.list_members(intro) if intro else []:
+                    if uid not in seen:
+                        hits.append(Hit(id=uid, score=0.0, via="list"))
+                        seen.add(uid)
         added = 0
         for top in explicit_refs(query, self.corpus) if "explicit" in cfg.expansions else []:
             for uid in self._subtree(top) or [top]:

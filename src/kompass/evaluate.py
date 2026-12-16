@@ -28,7 +28,7 @@ import time
 from collections.abc import Callable
 
 from kompass.evaldata import QAItem, RiskItem
-from kompass.retrieve import EXPANSIONS, RetrievalConfig, budget
+from kompass.retrieve import DEFAULT_EXPANSIONS, EXPANSIONS, RetrievalConfig, budget
 
 K = 8
 UNKNOWN_ANSWER = {"de": "Weiß ich nicht.", "en": "I don't know."}
@@ -36,7 +36,11 @@ UNKNOWN_ANSWER = {"de": "Weiß ich nicht.", "en": "I don't know."}
 CONFIGS: dict[str, RetrievalConfig] = {
     "baseline": RetrievalConfig(),
     "no_expansions": RetrievalConfig(expansions=frozenset()),
-    **{f"no_{e}": RetrievalConfig(expansions=EXPANSIONS - {e}) for e in sorted(EXPANSIONS)},
+    **{f"no_{e}": RetrievalConfig(expansions=DEFAULT_EXPANSIONS - {e})
+       for e in sorted(DEFAULT_EXPANSIONS)},
+    "with_list": RetrievalConfig(expansions=EXPANSIONS),
+    "with_compact": RetrievalConfig(compact=True),
+    "with_list_compact": RetrievalConfig(expansions=EXPANSIONS, compact=True),
     "recital_0.5": RetrievalConfig(recital_weight=0.5),
     "recital_0.75": RetrievalConfig(recital_weight=0.75),
     "routing_own": RetrievalConfig(routing="own"),
@@ -91,9 +95,11 @@ def retrieval_metrics(items: list[QAItem], retriever, corpus) -> dict:
         hits = retriever.search(item.question, item.lang, k=K)
         search_ms.append((time.perf_counter() - t0) * 1000)
         ranked = [h.id for h in hits if h.via == "search"][:K]
-        context = budget(hits, corpus, item.lang, retriever.config.context_chars)
+        cfg = retriever.config
+        context = budget(hits, corpus, item.lang, cfg.context_chars, compact=cfg.compact)
         ctx_ids = {h.id for h in context}
-        chars.append(sum(len(corpus.index_text(h.id, item.lang)) for h in context))
+        chars.append(sum(len(corpus.prompt_text(h.id, item.lang, ctx_ids) if cfg.compact
+                             else corpus.index_text(h.id, item.lang)) for h in context))
         recall = max(len(set(s) & set(ranked)) / len(s) for s in item.evidence)
         units = {u for s in item.evidence for u in s}
         rr = next((1 / r for r, uid in enumerate(ranked, 1) if uid in units), 0.0)
