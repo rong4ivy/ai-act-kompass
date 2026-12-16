@@ -75,3 +75,30 @@ def test_test_split_is_frozen():
                     (ROOT / "eval/FROZEN.sha256").read_text().splitlines() if line.strip())
     assert freeze_hashes(load_qa(QA), load_risk(RISK)) == recorded, \
         "test split changed: re-freeze deliberately with `python eval/split.py --freeze`"
+
+
+def test_explicit_split_overrides_the_hash():
+    from kompass.evaldata import QAItem
+
+    test_group = next(i.group for i in load_qa(QA) if split_of(i) == "test")
+    item = QAItem(id="x", group=test_group, lang="en", question="q", kind="answerable",
+                  evidence=[["art-4-1"]], source="new", split="dev", round=2)
+    assert split_of(item) == "dev"
+
+
+def test_round_two_is_frozen_separately():
+    from kompass.evaldata import QAItem
+
+    qa = load_qa(QA)
+    base = freeze_hashes(qa, load_risk(RISK))
+    extra = QAItem(id="r2", group="r2-g", lang="en", question="q", kind="answerable",
+                   evidence=[["art-4-1"]], source="new", split="test", round=2)
+    with_r2 = freeze_hashes(qa + [extra], load_risk(RISK))
+    assert with_r2["qa"] == base["qa"] and with_r2["risk"] == base["risk"]  # round 1 untouched
+    assert "qa_r2" in with_r2 and "qa_r2" not in base
+
+
+def test_item_types_are_valid():
+    assert {i.type for i in load_qa(QA)} <= {"definition", "list", "other"}
+    assert any(i.type == "definition" and i.split == "dev" for i in load_qa(QA))
+    assert any(i.type == "list" and i.split == "dev" for i in load_qa(QA))

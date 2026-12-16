@@ -83,9 +83,13 @@ def _percentile(xs: list[float], q: float) -> float:
 def retrieval_metrics(items: list[QAItem], retriever, corpus) -> dict:
     per: dict[str, dict[str, list[float]]] = {"recall": {}, "rr": {}, "cov": {}}
     by_lang: dict[str, list[float]] = {}
+    by_type: dict[str, list[float]] = {}
     chars: list[int] = []
+    search_ms: list[float] = []
     for item in [i for i in items if i.evidence]:
+        t0 = time.perf_counter()
         hits = retriever.search(item.question, item.lang, k=K)
+        search_ms.append((time.perf_counter() - t0) * 1000)
         ranked = [h.id for h in hits if h.via == "search"][:K]
         context = budget(hits, corpus, item.lang, retriever.config.context_chars)
         ctx_ids = {h.id for h in context}
@@ -97,11 +101,15 @@ def retrieval_metrics(items: list[QAItem], retriever, corpus) -> dict:
         for key, value in (("recall", recall), ("rr", rr), ("cov", cov)):
             per[key].setdefault(item.group, []).append(value)
         by_lang.setdefault(item.lang, []).append(cov)
+        by_type.setdefault(getattr(item, "type", "other"), []).append(cov)
     n = sum(len(v) for v in per["cov"].values())
     r, rr, cov = _mean_ci(per["recall"]), _mean_ci(per["rr"]), _mean_ci(per["cov"])
     return {"n": n, "recall@8": r["mean"], "mrr": rr["mean"], "evidence_coverage": cov["mean"],
             "ci": {"recall@8": r["ci"], "mrr": rr["ci"], "evidence_coverage": cov["ci"]},
             "by_lang": {lang: statistics.fmean(v) for lang, v in by_lang.items()},
+            "by_type": {t: statistics.fmean(v) for t, v in by_type.items()},
+            "search_ms_p50": _percentile(search_ms, 0.5),
+            "search_ms_p95": _percentile(search_ms, 0.95),
             "context_chars_mean": statistics.fmean(chars) if chars else 0.0}
 
 
