@@ -1,6 +1,7 @@
 """Command-line interface: `kompass fetch | build | ask | classify | eval-seed | eval-risk-seed |
 serve`."""
 
+import json
 from pathlib import Path
 
 import typer
@@ -216,6 +217,8 @@ def build(
 
     corpus = Corpus.build(raw)
     corpus.save(corpus_dir)
+    (corpus_dir / "amended_conflicts.json").write_text(
+        json.dumps(corpus.amended_conflicts, indent=1) + "\n", encoding="utf-8")
     edges = {lang: sum(len(corpus.get(i, lang).refs) for i in corpus.ids) for lang in ("en", "de")}
     typer.echo(f"corpus: {len(corpus.ids)} units per language, edges en={edges['en']} "
                f"de={edges['de']} -> {corpus_dir}")

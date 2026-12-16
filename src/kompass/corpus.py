@@ -16,6 +16,9 @@ class Corpus:
         self.units = units
         self.ids = ids
         self._id_set = set(ids)
+        # DE/EN disagreements in the official amendment markers, found by `build` (EN decides
+        # the badge; the disagreement is kept here and written next to the corpus).
+        self.amended_conflicts: list[dict] = []
         self._children: dict[str, list[str]] = {}
         for uid in ids:
             parent = units[(uid, "en")].parent_id
@@ -46,12 +49,16 @@ class Corpus:
                 for lang in LANGS}
         # The amendment badge must not differ between languages: EN markup is authoritative.
         amended = {u.id: u.amended for u in cons["en"]}
+        conflicts = [{"id": u.id, "en": amended[u.id], "de": u.amended}
+                     for u in cons["de"] if u.amended != amended[u.id]]
         by_lang = {}
         for lang in LANGS:
             recitals = [u for u in oj[lang] if u.kind == "recital"]
             body = [u.model_copy(update={"amended": amended[u.id]}) for u in cons[lang]]
             by_lang[lang] = recitals + body
-        return cls.from_units(by_lang)
+        corpus = cls.from_units(by_lang)
+        corpus.amended_conflicts = conflicts
+        return corpus
 
     def _link(self) -> None:
         for (uid, lang), unit in list(self.units.items()):
