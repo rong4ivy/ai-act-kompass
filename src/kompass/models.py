@@ -31,7 +31,7 @@ class Hit(BaseModel):
 
     id: str
     score: float
-    via: Literal["search", "explicit", "ref", "sibling", "rule"] = "search"
+    via: Literal["search", "definition", "explicit", "ref", "sibling", "rule"] = "search"
 
 
 class Claim(BaseModel):

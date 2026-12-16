@@ -52,7 +52,7 @@ def explicit_refs(query: str, corpus: Corpus) -> list[str]:
     return [u for u in found if not any(o != u and o.startswith(f"{u}-") for o in found)]
 
 
-EXPANSIONS = frozenset({"rule", "explicit", "sibling", "ref"})
+EXPANSIONS = frozenset({"definition", "rule", "explicit", "sibling", "ref"})
 
 
 @dataclass(frozen=True)
@@ -112,6 +112,7 @@ class Retriever:
         self.dense = dense
         self.reranker = reranker
         self.config = config or RetrievalConfig(rerank=reranker is not None)
+        self._terms = None  # definition dictionary, built on first use
 
     def _subtree(self, uid: str) -> list[str]:
         """`uid` and all its descendants with text, in document order (empty if unknown)."""
@@ -149,6 +150,15 @@ class Retriever:
         hits = [Hit(id=uid, score=score) for uid, score in fused[:k]]
 
         seen = {h.id for h in hits}
+        if "definition" in cfg.expansions:
+            from kompass.definitions import build_terms, lookup
+
+            if self._terms is None:
+                self._terms = build_terms(self.corpus)
+            for uid in lookup(query, self._terms):
+                if uid not in seen:
+                    hits.append(Hit(id=uid, score=0.0, via="definition"))
+                    seen.add(uid)
         added = 0
         for top in explicit_refs(query, self.corpus) if "explicit" in cfg.expansions else []:
             for uid in self._subtree(top) or [top]:
