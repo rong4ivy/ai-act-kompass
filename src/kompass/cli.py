@@ -91,6 +91,7 @@ def eval_(
     repeat: int = typer.Option(1, "--repeat"),
     yes: bool = typer.Option(False, "--yes", help="confirm the estimated LLM cost"),
     out: str = typer.Option("", "--out", help="result file (default: eval/results/...)"),
+    round_: int = typer.Option(0, "--round", help="only items of this round (0 = all)"),
 ) -> None:
     """Evaluate on the grouped dev/test set (test: verified items only)."""
     import datetime
@@ -103,7 +104,7 @@ def eval_(
         raise typer.BadParameter(f"part/split/config; configs: {', '.join(evaluate.CONFIGS)}")
     verified_only = split == "test"
     items = select(load_risk(Path("eval/risk.jsonl")) if part == "risk"
-                   else load_qa(Path("eval/qa.jsonl")), split, verified_only)
+                   else load_qa(Path("eval/qa.jsonl")), split, verified_only, round_ or None)
     if part != "retrieval":
         eur = evaluate.estimate_eur(part, len(items), repeat)
         typer.echo(f"{len(items)} items x {repeat}: estimated cost up to EUR {eur:.2f}")
@@ -133,7 +134,8 @@ def eval_(
         result = evaluate.risk_metrics(
             items, lambda d, a, lang: list(run_stream(d, a, lang, deps))[-1], repeat=repeat,
             meter=meter)
-    result.update(part=part, split=split, config=config, repeat=repeat, items=len(items))
+    result.update(part=part, split=split, config=config, repeat=repeat, items=len(items),
+                  round=round_ or "all")
     path = Path(out or f"eval/results/{datetime.date.today()}-{part}-{config}-{split}.json")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

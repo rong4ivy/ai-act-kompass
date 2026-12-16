@@ -70,8 +70,9 @@ def split_of(item: QAItem | RiskItem) -> Literal["dev", "test"]:
     return "test" if h % 10 < TEST_SHARE else "dev"
 
 
-def select(items: list, split: str, verified_only: bool) -> list:
-    return [i for i in items if split_of(i) == split and (i.verified or not verified_only)]
+def select(items: list, split: str, verified_only: bool, round_: int | None = None) -> list:
+    return [i for i in items if split_of(i) == split and (i.verified or not verified_only)
+            and (round_ is None or i.round == round_)]
 
 
 # Fields that do not change what an item tests (bookkeeping added after the round-1 freeze).

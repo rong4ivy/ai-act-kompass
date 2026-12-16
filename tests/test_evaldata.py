@@ -102,3 +102,10 @@ def test_item_types_are_valid():
     assert {i.type for i in load_qa(QA)} <= {"definition", "list", "other"}
     assert any(i.type == "definition" and i.split == "dev" for i in load_qa(QA))
     assert any(i.type == "list" and i.split == "dev" for i in load_qa(QA))
+
+
+def test_select_can_restrict_to_a_round():
+    qa = load_qa(QA)
+    r2 = select(qa, "test", verified_only=False, round_=2)
+    assert r2 and all(i.round == 2 for i in r2)
+    assert len(select(qa, "test", verified_only=False)) > len(r2)
