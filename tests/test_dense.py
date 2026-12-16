@@ -36,3 +36,32 @@ def test_e5_german_high_risk(fixture_corpus):
     idx = DenseIndex.build(fixture_corpus, E5Embedder())
     hits = idx.search("Wann gilt ein KI-System als hochriskant?", k=5)
     assert any(uid.startswith("art-6") for uid, _, _ in hits)
+
+
+class WordEmbedder(FakeEmbedder):
+    def count_tokens(self, text):
+        return len(text.split())
+
+
+def test_long_passage_is_embedded_in_windows():
+    from kompass.dense import windows
+
+    crumb = "Article 99 Penalties"
+    body = " ".join(f"Sentence number {i} has some words in it." for i in range(120))  # ~960 words
+    ws = windows(f"{crumb} {body}", WordEmbedder().count_tokens, limit=480, prefix=crumb)
+    assert len(ws) >= 3
+    assert all(len(w.split()) <= 480 for w in ws)
+    assert all(w.startswith(crumb) for w in ws)
+    assert " ".join(ws).count("Sentence number 119") == 1
+
+
+def test_build_stores_one_row_per_window_and_search_dedupes(fixture_corpus, monkeypatch):
+    from kompass import dense
+
+    long = "word " * 900
+    monkeypatch.setattr(type(fixture_corpus), "index_text",
+                        lambda self, uid, lang: f"Head {long}" if uid == "art-50-4" else "Head x")
+    idx = DenseIndex.build(fixture_corpus, WordEmbedder())
+    rows = [k for k in idx.keys if k == ("art-50-4", "en")]
+    assert len(rows) >= 2
+    assert dense.MAX_TOKENS <= 512

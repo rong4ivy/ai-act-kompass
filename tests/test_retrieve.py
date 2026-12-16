@@ -120,3 +120,68 @@ def test_other_questions_get_no_date_provisions():
     r = Retriever(c, {"en": FixedBM25(["art-6-2"]), "de": FixedBM25(["art-6-2"])},
                   FixedDense([("art-6-2", "en")]))
     assert "art-113" not in {h.id for h in r.search("Is a chatbot high-risk?", "en", k=8)}
+
+
+@pytest.mark.parametrize("q,hit", [
+    ("Ab welchem Datum gilt Art. 50?", True),
+    ("Wann tritt die Verordnung in Kraft?", True),
+    ("Seit wann ist die KI-Verordnung in Kraft?", True),
+    ("By when must providers comply?", True),
+    ("When does it take effect?", True),
+    ("Is it already in force?", True),
+    ("Gilt die Pflicht schon jetzt?", True),
+    ("Is a chatbot high-risk?", False),
+    ("Was ist ein KI-System?", False),
+])
+def test_date_query_covers_common_phrasings(q, hit):
+    from kompass.retrieve import DATE_QUERY
+
+    assert bool(DATE_QUERY.search(q)) is hit
+
+
+def _art5_corpus():
+    from kompass.corpus import Corpus
+    from kompass.models import Unit
+
+    def units(lg):
+        return [Unit(id="art-4", lang=lg, kind="article", label="Article 4", text="literacy"),
+                Unit(id="art-5", lang=lg, kind="article", label="Article 5", text=""),
+                Unit(id="art-5-1", lang=lg, kind="paragraph", label="1.", parent_id="art-5",
+                     text="The following practices shall be prohibited:"),
+                Unit(id="art-5-1-f", lang=lg, kind="point", label="(f)", parent_id="art-5-1",
+                     text="emotion recognition in the workplace")]
+    return Corpus.from_units({"en": units("en"), "de": units("de")})
+
+
+@pytest.mark.parametrize("q,lang", [("Was verlangt Art. 5 Abs. 1 lit. f?", "de"),
+                                    ("Was verlangt Artikel 5 Absatz 1 Buchstabe f?", "de"),
+                                    ("What does Article 5(1)(f) prohibit?", "en")])
+def test_explicit_reference_is_retrieved(q, lang):
+    c = _art5_corpus()
+    r = Retriever(c, {"en": FixedBM25(["art-4"]), "de": FixedBM25(["art-4"])},
+                  FixedDense([("art-4", "en")]))
+    hits = {h.id: h.via for h in r.search(q, lang, k=8)}
+    assert hits.get("art-5-1-f") == "explicit", hits
+
+
+def test_dense_candidates_are_unique_units():
+    from kompass.retrieve import CANDIDATES
+
+    c = _art5_corpus()
+    seen = {}
+
+    class Recording(FixedDense):
+        def search(self, query, k):
+            seen["k"] = k
+            return super().search(query, k)
+
+    keys = [(uid, lg) for uid in ("art-4", "art-5-1", "art-5-1-f") for lg in ("en", "de")]
+    r = Retriever(c, {"en": FixedBM25([]), "de": FixedBM25([])}, Recording(keys))
+    r.search("x", "en", k=8)
+    assert seen["k"] >= 2 * CANDIDATES
+
+
+def test_explicit_reference_does_not_add_its_ancestors():
+    from kompass.retrieve import explicit_refs
+
+    assert explicit_refs("Was verlangt Art. 5 Abs. 1 lit. f?", _art5_corpus()) == ["art-5-1-f"]

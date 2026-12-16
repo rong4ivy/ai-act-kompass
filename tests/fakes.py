@@ -24,6 +24,9 @@ class FakeEmbedder:
     def embed_passages(self, texts):
         return np.stack([self._one(t) for t in texts])
 
+    def count_tokens(self, text):
+        return len(text.split())
+
 
 class FakeLLM:
     """Returns a scripted reply (or raises it, if it is an exception); records calls."""
