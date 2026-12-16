@@ -111,7 +111,7 @@ def answer_metrics(items: list[QAItem], answer_fn: Callable, judge: Callable, co
     """`answer_fn(item) -> Answer`; `judge(claim_text, passage) -> "supported" | "partial" |
     "not_supported"`; `meter.eur` (optional) is the cumulative spend."""
     answered = abstained_ok = answerable = unanswerable = 0
-    claims = supported = unsupported = hit = hit_n = 0
+    claims = supported = unsupported = hit = hit_n = judge_errors = 0
     decisions: dict[str, set[bool]] = {}
     latencies: list[float] = []
     records: list[dict] = []
@@ -124,12 +124,12 @@ def answer_metrics(items: list[QAItem], answer_fn: Callable, judge: Callable, co
             decisions.setdefault(item.id, set()).add(a.abstained)
             labels = []
             for cl in a.claims:
-                passages = [corpus.index_text(c, item.lang) for c in cl.citations]
-                label = "supported" if any(judge(cl.text, p) == "supported" for p in passages) \
-                    else ("partial" if any(judge(cl.text, p) == "partial" for p in passages)
-                          else "not_supported")
+                verdicts = [judge(cl.text, corpus.index_text(c, item.lang)) for c in cl.citations]
+                label = next((v for v in ("supported", "partial", "not_supported")
+                              if v in verdicts), "error")
                 labels.append(label)
             claims += len(labels)
+            judge_errors += labels.count("error")
             supported += labels.count("supported")
             unsupported += labels.count("not_supported")
             if item.kind == "answerable":
@@ -158,7 +158,8 @@ def answer_metrics(items: list[QAItem], answer_fn: Callable, judge: Callable, co
                    "claim_support_rate": wilson(supported, claims),
                    "unsupported_claim_rate": wilson(unsupported, claims),
                    "evidence_hit": wilson(hit, hit_n)},
-            "claims": claims, "latency_p50_s": _percentile(latencies, 0.5),
+            "claims": claims, "judge_errors": judge_errors,
+            "latency_p50_s": _percentile(latencies, 0.5),
             "latency_p95_s": _percentile(latencies, 0.95),
             "eur_per_request": spent / runs if runs else 0.0, "records": records}
 
@@ -231,11 +232,21 @@ Return only JSON: {"label": "supported" | "partial" | "not_supported"}."""
 
 
 def make_judge(llm) -> Callable[[str, str], str]:
+    from kompass.llm import LLMError
     from kompass.qa import _data
 
     def judge(claim: str, passage: str) -> str:
-        data, _ = llm.complete_json(
-            JUDGE_SYSTEM, f"<claim>{_data(claim)}</claim>\n<passage>{_data(passage)}</passage>")
+        """One call per (claim, passage); transient API errors (e.g. rate limits) are retried
+        with growing waits; a passage that still fails is labelled "error" and reported."""
+        user = f"<claim>{_data(claim)}</claim>\n<passage>{_data(passage)}</passage>"
+        for attempt in range(3):
+            try:
+                data, _ = llm.complete_json(JUDGE_SYSTEM, user)
+                break
+            except LLMError:
+                if attempt == 2:
+                    return "error"
+                time.sleep(5 * 2 ** attempt)
         label = data.get("label") if isinstance(data, dict) else None
         return label if label in ("supported", "partial", "not_supported") else "not_supported"
 

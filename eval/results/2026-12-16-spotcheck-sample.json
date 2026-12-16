@@ -1,0 +1,182 @@
+[
+ {
+  "n": 1,
+  "id": "qa-sandbox-de",
+  "claim": 2,
+  "judge": "supported"
+ },
+ {
+  "n": 2,
+  "id": "qa-def-deployer-de",
+  "claim": 3,
+  "judge": "supported"
+ },
+ {
+  "n": 3,
+  "id": "qa-proh-scraping-de",
+  "claim": 0,
+  "judge": "supported"
+ },
+ {
+  "n": 4,
+  "id": "qa-proh-biometric-categorisation-de",
+  "claim": 2,
+  "judge": "supported"
+ },
+ {
+  "n": 5,
+  "id": "qa-ob-registration-en",
+  "claim": 2,
+  "judge": "partial"
+ },
+ {
+  "n": 6,
+  "id": "qa-ob-risk-management-en",
+  "claim": 1,
+  "judge": "supported"
+ },
+ {
+  "n": 7,
+  "id": "qa-adv-false-premise-facial-en",
+  "claim": 0,
+  "judge": "partial"
+ },
+ {
+  "n": 8,
+  "id": "qa-ob-risk-management-en",
+  "claim": 5,
+  "judge": "supported"
+ },
+ {
+  "n": 9,
+  "id": "qa-ob-risk-management-de",
+  "claim": 0,
+  "judge": "supported"
+ },
+ {
+  "n": 10,
+  "id": "qa-gpai-obligations-en",
+  "claim": 4,
+  "judge": "supported"
+ },
+ {
+  "n": 11,
+  "id": "qa-sandbox-de",
+  "claim": 3,
+  "judge": "supported"
+ },
+ {
+  "n": 12,
+  "id": "qa-def-deployer-de",
+  "claim": 1,
+  "judge": "supported"
+ },
+ {
+  "n": 13,
+  "id": "qa-ob-registration-de",
+  "claim": 3,
+  "judge": "supported"
+ },
+ {
+  "n": 14,
+  "id": "qa-gpai-obligations-de",
+  "claim": 7,
+  "judge": "supported"
+ },
+ {
+  "n": 15,
+  "id": "qa-ob-risk-management-de",
+  "claim": 2,
+  "judge": "supported"
+ },
+ {
+  "n": 16,
+  "id": "qa-ob-risk-management-en",
+  "claim": 6,
+  "judge": "supported"
+ },
+ {
+  "n": 17,
+  "id": "qa-proh-scraping-de",
+  "claim": 0,
+  "judge": "supported"
+ },
+ {
+  "n": 18,
+  "id": "qa-gpai-obligations-de",
+  "claim": 3,
+  "judge": "supported"
+ },
+ {
+  "n": 19,
+  "id": "qa-un-gdpr-dpo-en",
+  "claim": 2,
+  "judge": "supported"
+ },
+ {
+  "n": 20,
+  "id": "qa-gpai-obligations-en",
+  "claim": 1,
+  "judge": "supported"
+ },
+ {
+  "n": 21,
+  "id": "qa-ob-registration-de",
+  "claim": 0,
+  "judge": "supported"
+ },
+ {
+  "n": 22,
+  "id": "qa-ob-registration-de",
+  "claim": 0,
+  "judge": "supported"
+ },
+ {
+  "n": 23,
+  "id": "qa-ob-risk-management-de",
+  "claim": 2,
+  "judge": "supported"
+ },
+ {
+  "n": 24,
+  "id": "qa-tr-emotion-inform-en",
+  "claim": 1,
+  "judge": "supported"
+ },
+ {
+  "n": 25,
+  "id": "qa-hr-education-en",
+  "claim": 0,
+  "judge": "supported"
+ },
+ {
+  "n": 26,
+  "id": "qa-gpai-obligations-en",
+  "claim": 9,
+  "judge": "supported"
+ },
+ {
+  "n": 27,
+  "id": "qa-ob-registration-de",
+  "claim": 1,
+  "judge": "supported"
+ },
+ {
+  "n": 28,
+  "id": "qa-gpai-obligations-en",
+  "claim": 2,
+  "judge": "supported"
+ },
+ {
+  "n": 29,
+  "id": "qa-def-gpai-de",
+  "claim": 4,
+  "judge": "supported"
+ },
+ {
+  "n": 30,
+  "id": "qa-ob-registration-de",
+  "claim": 3,
+  "judge": "supported"
+ }
+]

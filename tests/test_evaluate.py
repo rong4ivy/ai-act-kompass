@@ -122,3 +122,48 @@ def test_llm_runs_need_confirmation(monkeypatch):
     monkeypatch.setattr(cli, "_load", lambda rerank: (_ for _ in ()).throw(AssertionError))
     res = CliRunner().invoke(cli.app, ["eval", "qa", "--split", "dev"])
     assert res.exit_code != 0 and "estimated cost" in res.output.lower()
+
+
+def test_judge_retries_transient_errors(monkeypatch):
+    from kompass import evaluate
+    from kompass.llm import LLMError
+
+    monkeypatch.setattr(evaluate.time, "sleep", lambda s: None)
+    calls = []
+
+    class Flaky:
+        def complete_json(self, system, user):
+            calls.append(1)
+            if len(calls) < 3:
+                raise LLMError("SDKError")
+            return {"label": "supported"}, {}
+
+    assert evaluate.make_judge(Flaky())("c", "p") == "supported" and len(calls) == 3
+
+
+def test_judge_gives_error_label_after_retries(monkeypatch):
+    from kompass import evaluate
+    from kompass.llm import LLMError
+
+    monkeypatch.setattr(evaluate.time, "sleep", lambda s: None)
+
+    class Down:
+        def complete_json(self, system, user):
+            raise LLMError("SDKError")
+
+    assert evaluate.make_judge(Down())("c", "p") == "error"
+
+
+def test_judge_called_once_per_passage_and_errors_counted(fixture_corpus):
+    from kompass.evaluate import answer_metrics
+
+    cl = Claim(text="x", citations=["art-50-1", "art-50-4"], quote="q")
+    calls = []
+
+    def judge(claim, passage):
+        calls.append(passage)
+        return "error"
+
+    m = answer_metrics([qa("a", [["art-50-1"]])], lambda it: _answer(False, [cl]), judge,
+                       fixture_corpus)
+    assert len(calls) == 2 and m["judge_errors"] == 1 and m["claims"] == 1

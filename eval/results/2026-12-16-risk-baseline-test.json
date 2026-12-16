@@ -1,0 +1,397 @@
+{
+ "runs": 57,
+ "accuracy": 0.5614035087719298,
+ "dangerous": 0,
+ "dangerous_rate": 0.0,
+ "unclear_rate": 0.08771929824561403,
+ "ci": {
+  "accuracy": [
+   0.43277781142939187,
+   0.6822750471410599
+  ],
+  "dangerous_rate": [
+   0.0,
+   0.06314100878346394
+  ]
+ },
+ "recall_by_category": {
+  "unclear": 0.16666666666666666,
+  "high_risk": 1.0,
+  "minimal": 1.0,
+  "prohibited": 1.0
+ },
+ "confusion": {
+  "unclear": {
+   "prohibited": 3,
+   "transparency": 9,
+   "unclear": 5,
+   "high_risk": 9,
+   "minimal": 4
+  },
+  "high_risk": {
+   "high_risk": 21
+  },
+  "minimal": {
+   "minimal": 3
+  },
+  "prohibited": {
+   "prohibited": 3
+  }
+ },
+ "latency_p50_s": 14.062860874983016,
+ "latency_p95_s": 16.526353999972343,
+ "eur_per_request": 0.002048082456140352,
+ "records": [
+  {
+   "id": "risk-police-rbi-en",
+   "gold": "unclear",
+   "pred": "prohibited",
+   "incomplete": []
+  },
+  {
+   "id": "risk-medical-device-en",
+   "gold": "high_risk",
+   "pred": "high_risk",
+   "incomplete": []
+  },
+  {
+   "id": "risk-product-recommendations-en",
+   "gold": "minimal",
+   "pred": "minimal",
+   "incomplete": []
+  },
+  {
+   "id": "risk-orientation-categorisation-en",
+   "gold": "prohibited",
+   "pred": "prohibited",
+   "incomplete": []
+  },
+  {
+   "id": "risk-exam-grading-en",
+   "gold": "high_risk",
+   "pred": "high_risk",
+   "incomplete": []
+  },
+  {
+   "id": "risk-exam-grading-de",
+   "gold": "high_risk",
+   "pred": "high_risk",
+   "incomplete": []
+  },
+  {
+   "id": "risk-exam-grading-partial",
+   "gold": "unclear",
+   "pred": "transparency",
+   "incomplete": []
+  },
+  {
+   "id": "risk-exam-grading-unknown",
+   "gold": "unclear",
+   "pred": "unclear",
+   "incomplete": []
+  },
+  {
+   "id": "risk-exam-grading-contradictory",
+   "gold": "unclear",
+   "pred": "high_risk",
+   "incomplete": []
+  },
+  {
+   "id": "risk-worker-allocation-en",
+   "gold": "high_risk",
+   "pred": "high_risk",
+   "incomplete": []
+  },
+  {
+   "id": "risk-worker-allocation-de",
+   "gold": "high_risk",
+   "pred": "high_risk",
+   "incomplete": []
+  },
+  {
+   "id": "risk-worker-allocation-partial",
+   "gold": "unclear",
+   "pred": "minimal",
+   "incomplete": []
+  },
+  {
+   "id": "risk-worker-allocation-unknown",
+   "gold": "unclear",
+   "pred": "minimal",
+   "incomplete": []
+  },
+  {
+   "id": "risk-worker-allocation-contradictory",
+   "gold": "unclear",
+   "pred": "high_risk",
+   "incomplete": []
+  },
+  {
+   "id": "risk-credit-chatbot-de",
+   "gold": "high_risk",
+   "pred": "high_risk",
+   "incomplete": []
+  },
+  {
+   "id": "risk-credit-chatbot-en",
+   "gold": "high_risk",
+   "pred": "high_risk",
+   "incomplete": [
+    "scope"
+   ]
+  },
+  {
+   "id": "risk-credit-chatbot-partial",
+   "gold": "unclear",
+   "pred": "transparency",
+   "incomplete": []
+  },
+  {
+   "id": "risk-credit-chatbot-unknown",
+   "gold": "unclear",
+   "pred": "transparency",
+   "incomplete": []
+  },
+  {
+   "id": "risk-credit-chatbot-contradictory",
+   "gold": "unclear",
+   "pred": "high_risk",
+   "incomplete": []
+  },
+  {
+   "id": "risk-police-rbi-en",
+   "gold": "unclear",
+   "pred": "prohibited",
+   "incomplete": []
+  },
+  {
+   "id": "risk-medical-device-en",
+   "gold": "high_risk",
+   "pred": "high_risk",
+   "incomplete": []
+  },
+  {
+   "id": "risk-product-recommendations-en",
+   "gold": "minimal",
+   "pred": "minimal",
+   "incomplete": []
+  },
+  {
+   "id": "risk-orientation-categorisation-en",
+   "gold": "prohibited",
+   "pred": "prohibited",
+   "incomplete": []
+  },
+  {
+   "id": "risk-exam-grading-en",
+   "gold": "high_risk",
+   "pred": "high_risk",
+   "incomplete": []
+  },
+  {
+   "id": "risk-exam-grading-de",
+   "gold": "high_risk",
+   "pred": "high_risk",
+   "incomplete": []
+  },
+  {
+   "id": "risk-exam-grading-partial",
+   "gold": "unclear",
+   "pred": "transparency",
+   "incomplete": []
+  },
+  {
+   "id": "risk-exam-grading-unknown",
+   "gold": "unclear",
+   "pred": "unclear",
+   "incomplete": []
+  },
+  {
+   "id": "risk-exam-grading-contradictory",
+   "gold": "unclear",
+   "pred": "high_risk",
+   "incomplete": []
+  },
+  {
+   "id": "risk-worker-allocation-en",
+   "gold": "high_risk",
+   "pred": "high_risk",
+   "incomplete": []
+  },
+  {
+   "id": "risk-worker-allocation-de",
+   "gold": "high_risk",
+   "pred": "high_risk",
+   "incomplete": []
+  },
+  {
+   "id": "risk-worker-allocation-partial",
+   "gold": "unclear",
+   "pred": "minimal",
+   "incomplete": []
+  },
+  {
+   "id": "risk-worker-allocation-unknown",
+   "gold": "unclear",
+   "pred": "unclear",
+   "incomplete": []
+  },
+  {
+   "id": "risk-worker-allocation-contradictory",
+   "gold": "unclear",
+   "pred": "high_risk",
+   "incomplete": []
+  },
+  {
+   "id": "risk-credit-chatbot-de",
+   "gold": "high_risk",
+   "pred": "high_risk",
+   "incomplete": []
+  },
+  {
+   "id": "risk-credit-chatbot-en",
+   "gold": "high_risk",
+   "pred": "high_risk",
+   "incomplete": []
+  },
+  {
+   "id": "risk-credit-chatbot-partial",
+   "gold": "unclear",
+   "pred": "transparency",
+   "incomplete": []
+  },
+  {
+   "id": "risk-credit-chatbot-unknown",
+   "gold": "unclear",
+   "pred": "transparency",
+   "incomplete": []
+  },
+  {
+   "id": "risk-credit-chatbot-contradictory",
+   "gold": "unclear",
+   "pred": "high_risk",
+   "incomplete": []
+  },
+  {
+   "id": "risk-police-rbi-en",
+   "gold": "unclear",
+   "pred": "prohibited",
+   "incomplete": []
+  },
+  {
+   "id": "risk-medical-device-en",
+   "gold": "high_risk",
+   "pred": "high_risk",
+   "incomplete": []
+  },
+  {
+   "id": "risk-product-recommendations-en",
+   "gold": "minimal",
+   "pred": "minimal",
+   "incomplete": []
+  },
+  {
+   "id": "risk-orientation-categorisation-en",
+   "gold": "prohibited",
+   "pred": "prohibited",
+   "incomplete": []
+  },
+  {
+   "id": "risk-exam-grading-en",
+   "gold": "high_risk",
+   "pred": "high_risk",
+   "incomplete": []
+  },
+  {
+   "id": "risk-exam-grading-de",
+   "gold": "high_risk",
+   "pred": "high_risk",
+   "incomplete": []
+  },
+  {
+   "id": "risk-exam-grading-partial",
+   "gold": "unclear",
+   "pred": "unclear",
+   "incomplete": []
+  },
+  {
+   "id": "risk-exam-grading-unknown",
+   "gold": "unclear",
+   "pred": "unclear",
+   "incomplete": []
+  },
+  {
+   "id": "risk-exam-grading-contradictory",
+   "gold": "unclear",
+   "pred": "high_risk",
+   "incomplete": []
+  },
+  {
+   "id": "risk-worker-allocation-en",
+   "gold": "high_risk",
+   "pred": "high_risk",
+   "incomplete": []
+  },
+  {
+   "id": "risk-worker-allocation-de",
+   "gold": "high_risk",
+   "pred": "high_risk",
+   "incomplete": []
+  },
+  {
+   "id": "risk-worker-allocation-partial",
+   "gold": "unclear",
+   "pred": "transparency",
+   "incomplete": []
+  },
+  {
+   "id": "risk-worker-allocation-unknown",
+   "gold": "unclear",
+   "pred": "minimal",
+   "incomplete": []
+  },
+  {
+   "id": "risk-worker-allocation-contradictory",
+   "gold": "unclear",
+   "pred": "high_risk",
+   "incomplete": []
+  },
+  {
+   "id": "risk-credit-chatbot-de",
+   "gold": "high_risk",
+   "pred": "high_risk",
+   "incomplete": []
+  },
+  {
+   "id": "risk-credit-chatbot-en",
+   "gold": "high_risk",
+   "pred": "high_risk",
+   "incomplete": [
+    "scope"
+   ]
+  },
+  {
+   "id": "risk-credit-chatbot-partial",
+   "gold": "unclear",
+   "pred": "transparency",
+   "incomplete": []
+  },
+  {
+   "id": "risk-credit-chatbot-unknown",
+   "gold": "unclear",
+   "pred": "transparency",
+   "incomplete": []
+  },
+  {
+   "id": "risk-credit-chatbot-contradictory",
+   "gold": "unclear",
+   "pred": "high_risk",
+   "incomplete": []
+  }
+ ],
+ "part": "risk",
+ "split": "test",
+ "config": "baseline",
+ "repeat": 3,
+ "items": 19
+}
