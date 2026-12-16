@@ -90,6 +90,38 @@ kept the original reading (high-risk) instead of flagging the contradiction.
 definite category, not on the dangerous side, when they are not. Calibrating uncertainty — saying
 "unclear" when facts are missing or contradict each other — is the main open problem.
 
+## Follow-up: Plan 6, complete evidence (16 Dec 2026)
+
+Three changes were developed on dev (32 new dev questions written from the diagnosis of the test
+misses, on other terms and lists) and judged by a rule fixed beforehand: adopt only if dev
+evidence coverage rises by >= 3 points, no language drops by > 2 and context grows by < 25 %.
+
+| Change (dev, 106 questions) | Coverage | Definitions | Lists | Context | Decision |
+|---|---|---|---|---|---|
+| before | 0.783 | 0.714 | 0.438 | 9,009 chars | |
+| **A: definition lookup** for definition questions | **0.840** | **1.000** | 0.438 | +0.3 % | **adopted** |
+| C: complete the legal list of a top-5 hit | +0.009 | | 0.500 | +6 % | not adopted |
+| D: compact prompt (parent text sent once) | ±0 | | | −12 % | not adopted (answer effect unmeasured) |
+
+- **Lists are a ranking problem.** In 6 of 8 dev list misses, search found no point of the right
+  list at all (recitals or neighbouring paragraphs ranked higher), so completing found lists
+  rarely had a chance. The size limit (12 points) was not raised after seeing the results.
+- **Confirmation on a new frozen test set** (round 2: 30 questions, verified by Rong, written
+  before any run; definitions deliberately phrased in other ways): evidence coverage **0.967**
+  (0.90–1.00) **with and without** the definition lookup. Search alone found the new, more
+  distinctive terms (training data, notified body, …), and the trigger fired on only 8 of 16
+  freely phrased definition questions. **The dev gain is not confirmed on new data**: the lookup
+  helps for generic terms ("provider", "AI system") whose words appear throughout the act.
+- Diagnostic only (not independent: the fix was designed from these misses): on the round-1 test
+  split the new configuration reaches 0.750 instead of 0.643; definitions improve, the four list
+  questions remain missed.
+- The lookup stays on (no measured harm, +0.3 % context). Round-2 coverage is not comparable to
+  round 1: the new set turned out easier.
+
+**Next:** the remaining evidence gap is ranking, not completeness. Retriever fine-tuning on
+synthetic question–provision pairs is now the attributable next step, since the simpler rules
+have been measured.
+
 ## Limitations
 
 - **Sample size.** 36 Q&A items and 19 scenarios (in groups of paraphrases and variants) can

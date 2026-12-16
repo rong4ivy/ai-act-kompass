@@ -28,7 +28,7 @@ import time
 from collections.abc import Callable
 
 from kompass.evaldata import QAItem, RiskItem
-from kompass.retrieve import EXPANSIONS, RetrievalConfig, budget
+from kompass.retrieve import DEFAULT_EXPANSIONS, EXPANSIONS, RetrievalConfig, budget
 
 K = 8
 UNKNOWN_ANSWER = {"de": "Weiß ich nicht.", "en": "I don't know."}
@@ -36,7 +36,11 @@ UNKNOWN_ANSWER = {"de": "Weiß ich nicht.", "en": "I don't know."}
 CONFIGS: dict[str, RetrievalConfig] = {
     "baseline": RetrievalConfig(),
     "no_expansions": RetrievalConfig(expansions=frozenset()),
-    **{f"no_{e}": RetrievalConfig(expansions=EXPANSIONS - {e}) for e in sorted(EXPANSIONS)},
+    **{f"no_{e}": RetrievalConfig(expansions=DEFAULT_EXPANSIONS - {e})
+       for e in sorted(DEFAULT_EXPANSIONS)},
+    "with_list": RetrievalConfig(expansions=EXPANSIONS),
+    "with_compact": RetrievalConfig(compact=True),
+    "with_list_compact": RetrievalConfig(expansions=EXPANSIONS, compact=True),
     "recital_0.5": RetrievalConfig(recital_weight=0.5),
     "recital_0.75": RetrievalConfig(recital_weight=0.75),
     "routing_own": RetrievalConfig(routing="own"),
@@ -83,13 +87,19 @@ def _percentile(xs: list[float], q: float) -> float:
 def retrieval_metrics(items: list[QAItem], retriever, corpus) -> dict:
     per: dict[str, dict[str, list[float]]] = {"recall": {}, "rr": {}, "cov": {}}
     by_lang: dict[str, list[float]] = {}
+    by_type: dict[str, list[float]] = {}
     chars: list[int] = []
+    search_ms: list[float] = []
     for item in [i for i in items if i.evidence]:
+        t0 = time.perf_counter()
         hits = retriever.search(item.question, item.lang, k=K)
+        search_ms.append((time.perf_counter() - t0) * 1000)
         ranked = [h.id for h in hits if h.via == "search"][:K]
-        context = budget(hits, corpus, item.lang, retriever.config.context_chars)
+        cfg = retriever.config
+        context = budget(hits, corpus, item.lang, cfg.context_chars, compact=cfg.compact)
         ctx_ids = {h.id for h in context}
-        chars.append(sum(len(corpus.index_text(h.id, item.lang)) for h in context))
+        chars.append(sum(len(corpus.prompt_text(h.id, item.lang, ctx_ids) if cfg.compact
+                             else corpus.index_text(h.id, item.lang)) for h in context))
         recall = max(len(set(s) & set(ranked)) / len(s) for s in item.evidence)
         units = {u for s in item.evidence for u in s}
         rr = next((1 / r for r, uid in enumerate(ranked, 1) if uid in units), 0.0)
@@ -97,11 +107,15 @@ def retrieval_metrics(items: list[QAItem], retriever, corpus) -> dict:
         for key, value in (("recall", recall), ("rr", rr), ("cov", cov)):
             per[key].setdefault(item.group, []).append(value)
         by_lang.setdefault(item.lang, []).append(cov)
+        by_type.setdefault(getattr(item, "type", "other"), []).append(cov)
     n = sum(len(v) for v in per["cov"].values())
     r, rr, cov = _mean_ci(per["recall"]), _mean_ci(per["rr"]), _mean_ci(per["cov"])
     return {"n": n, "recall@8": r["mean"], "mrr": rr["mean"], "evidence_coverage": cov["mean"],
             "ci": {"recall@8": r["ci"], "mrr": rr["ci"], "evidence_coverage": cov["ci"]},
             "by_lang": {lang: statistics.fmean(v) for lang, v in by_lang.items()},
+            "by_type": {t: statistics.fmean(v) for t, v in by_type.items()},
+            "search_ms_p50": _percentile(search_ms, 0.5),
+            "search_ms_p95": _percentile(search_ms, 0.95),
             "context_chars_mean": statistics.fmean(chars) if chars else 0.0}
 
 

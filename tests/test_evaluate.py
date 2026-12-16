@@ -167,3 +167,17 @@ def test_judge_called_once_per_passage_and_errors_counted(fixture_corpus):
     m = answer_metrics([qa("a", [["art-50-1"]])], lambda it: _answer(False, [cl]), judge,
                        fixture_corpus)
     assert len(calls) == 2 and m["judge_errors"] == 1 and m["claims"] == 1
+
+
+def test_retrieval_metrics_by_type_and_latency(fixture_corpus):
+    from kompass.evaldata import QAItem
+    from kompass.evaluate import retrieval_metrics
+
+    items = [QAItem(id="d", group="d", lang="en", question="q d", kind="answerable",
+                    evidence=[["art-50-1"]], source="new", type="definition"),
+             QAItem(id="l", group="l", lang="en", question="q l", kind="answerable",
+                    evidence=[["art-6-2"]], source="new", type="list")]
+    hits = {"q d": [Hit(id="art-50-1", score=1)], "q l": [Hit(id="art-50-4", score=1)]}
+    m = retrieval_metrics(items, ScriptedRetriever(hits, fixture_corpus), fixture_corpus)
+    assert m["by_type"] == {"definition": 1.0, "list": 0.0}
+    assert m["search_ms_p50"] >= 0 and m["search_ms_p95"] >= m["search_ms_p50"]

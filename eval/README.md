@@ -23,6 +23,13 @@
   `verified: false` until Rong has checked it** (`python eval/split.py --review` prints each
   item with the text of its evidence). Reported test numbers use verified items only.
 
+## Plan 6 additions
+
+`type` (definition / list / other), `round` (1 = Plan 5 set, 2 = Plan 6) and an explicit `split`.
+Round 2: 32 dev questions (8 definition, 8 list groups) and a separately frozen 30-question test
+set (`qa_r2` in `FROZEN.sha256`, verified by Rong). `kompass eval retrieval --split test
+--round 2`. Results: `REPORT.md`, section "Plan 6".
+
 ## Retrieval ablations (dev split, 16 Dec 2026, draft labels)
 
 74 dev questions with evidence; same context budget (16,000 characters) for every configuration;

@@ -1,0 +1,38 @@
+{
+ "n": 30,
+ "recall@8": 0.9361111111111111,
+ "mrr": 0.6297619047619047,
+ "evidence_coverage": 0.9666666666666667,
+ "ci": {
+  "recall@8": [
+   0.8555555555555556,
+   1.0
+  ],
+  "mrr": [
+   0.5166666666666667,
+   0.7416666666666667
+  ],
+  "evidence_coverage": [
+   0.9,
+   1.0
+  ]
+ },
+ "by_lang": {
+  "de": 1.0,
+  "en": 0.9333333333333333
+ },
+ "by_type": {
+  "definition": 0.9375,
+  "list": 1.0,
+  "other": 1.0
+ },
+ "search_ms_p50": 5.833500006701797,
+ "search_ms_p95": 8.979832986369729,
+ "context_chars_mean": 8115.366666666667,
+ "part": "retrieval",
+ "split": "test",
+ "config": "baseline",
+ "repeat": 1,
+ "items": 30,
+ "round": 2
+}

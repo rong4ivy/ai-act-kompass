@@ -54,9 +54,16 @@ def _data(text: str) -> str:
     return text.replace("<", "‹").replace(">", "›")
 
 
-def build_prompt(question: str, ids: list[str], corpus: Corpus, lang: str) -> tuple[str, str]:
-    sources = "\n".join(
-        f'<source id="{uid}">{_data(corpus.index_text(uid, lang))}</source>' for uid in ids)
+def build_prompt(question: str, ids: list[str], corpus: Corpus, lang: str,
+                 compact: bool = False) -> tuple[str, str]:
+    """Sources in <source> tags. With `compact`, parents come first and their children carry only
+    their own text, so a list introduction is sent once."""
+    if compact:
+        order, included = corpus.prompt_order(ids), set(ids)
+        texts = [(u, corpus.prompt_text(u, lang, included)) for u in order]
+    else:
+        texts = [(u, corpus.index_text(u, lang)) for u in ids]
+    sources = "\n".join(f'<source id="{uid}">{_data(text)}</source>' for uid, text in texts)
     return SYSTEM + LANG_RULE[lang], f"{sources}\n\n<question>{_data(question)}</question>"
 
 
@@ -86,7 +93,7 @@ def answer_stream(question: str, retriever, corpus: Corpus, llm: LLM, lang: str,
     if config is not None:
         from kompass.retrieve import budget
 
-        hits = budget(hits, corpus, lang, config.context_chars)
+        hits = budget(hits, corpus, lang, config.context_chars, compact=config.compact)
     retrieved = [h.id for h in hits]
     meta["retrieved"] = retrieved
 
@@ -94,7 +101,8 @@ def answer_stream(question: str, retriever, corpus: Corpus, llm: LLM, lang: str,
                     retrieved=retrieved)
     if retrieved:
         yield "stage", {"stage": "generating"}
-        result = _generate(question, retrieved, corpus, llm, lang, meta, result)
+        result = _generate(question, retrieved, corpus, llm, lang, meta, result,
+                           compact=bool(config and config.compact))
 
     meta["latency_ms"] = round((time.perf_counter() - start) * 1000)
     meta["abstained"] = result.abstained
@@ -136,8 +144,9 @@ def quote_found(quote: str, sources: list[str]) -> bool:
     return False
 
 
-def _generate(q, retrieved, corpus, llm, lang, meta, fallback: Answer) -> Answer:
-    system, user = build_prompt(q, retrieved, corpus, lang)
+def _generate(q, retrieved, corpus, llm, lang, meta, fallback: Answer,
+              compact: bool = False) -> Answer:
+    system, user = build_prompt(q, retrieved, corpus, lang, compact=compact)
     try:
         data, usage = llm.complete_json(system, user)
     except LLMError:

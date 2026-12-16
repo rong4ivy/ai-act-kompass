@@ -119,6 +119,72 @@ class Corpus:
         parts = [self.breadcrumb(uid, lang), *chain, unit.text]
         return " ".join(p for p in parts if p)
 
+    # --- legal lists -------------------------------------------------------------------------
+    MAX_LIST_POINTS = 12
+    POINT_KINDS = ("point", "annex_point")
+
+    def _points(self, uid: str) -> list[str]:
+        """All point descendants of `uid`, in document order."""
+        out: list[str] = []
+        for child in self.children(uid, "en"):
+            if child.kind in self.POINT_KINDS:
+                out.append(child.id)
+                out.extend(self._points(child.id))
+        return out
+
+    def _is_list(self, uid: str) -> bool:
+        """An introduction ending in ':' with point children, small enough to send whole.
+        Art. 3 (81 definitions) is never one list."""
+        unit = self.get(uid, "en")
+        if uid == "art-3" or not unit.text.rstrip().endswith(":"):
+            return False
+        points = self._points(uid)
+        return 0 < len(points) <= self.MAX_LIST_POINTS
+
+    def list_of(self, uid: str) -> str | None:
+        """The legal list `uid` belongs to: the outermost list introduction among `uid` and its
+        ancestors that is within the size limit (None if there is none)."""
+        found, cur = None, uid
+        while cur:
+            if self._is_list(cur):
+                found = cur
+            cur = self.get(cur, "en").parent_id
+        return found
+
+    def list_members(self, intro: str) -> list[str]:
+        """The introduction and all its points; each keeps its own ID."""
+        return [intro, *self._points(intro)]
+
+    # --- prompt text ---------------------------------------------------------------------------
+    def prompt_text(self, uid: str, lang: str, included: set[str]) -> str:
+        """Text for the model: a unit whose ancestor is also in the context carries only its
+        label and own text (the ancestor brings the context once); otherwise `index_text`."""
+        unit = self.get(uid, lang)
+        parent = unit.parent_id
+        while parent:
+            if parent in included:
+                return f"{unit.label} {unit.text}".strip()
+            parent = self.get(parent, lang).parent_id
+        return self.index_text(uid, lang)
+
+    def prompt_order(self, ids: list[str]) -> list[str]:
+        """`ids` with every included ancestor moved before its descendants."""
+        included, out = set(ids), []
+
+        def emit(uid: str) -> None:
+            if uid in out:
+                return
+            parent = self.get(uid, "en").parent_id
+            while parent and parent not in included:
+                parent = self.get(parent, "en").parent_id
+            if parent:
+                emit(parent)
+            out.append(uid)
+
+        for uid in ids:
+            emit(uid)
+        return out
+
     def full_text(self, uid: str, lang: str) -> str:
         """The unit's own text followed by every descendant, each prefixed by its label."""
         lines = [self.get(uid, lang).text] if self.get(uid, lang).text else []

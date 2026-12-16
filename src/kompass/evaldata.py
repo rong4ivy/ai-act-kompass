@@ -26,6 +26,9 @@ class QAItem(BaseModel):
     key_points: list[str] = []
     source: Literal["seed", "new"]
     verified: bool = False
+    type: Literal["definition", "list", "other"] = "other"  # what kind of evidence it needs
+    round: int = 1  # 1 = Plan 5 set; 2 = items added in Plan 6
+    split: Literal["dev", "test"] | None = None  # explicit split (round 2); else by group hash
 
 
 class RiskItem(BaseModel):
@@ -41,6 +44,8 @@ class RiskItem(BaseModel):
     note: str = ""  # what exactly is graded, where a separate finding could be confused with it
     source: Literal["seed", "new"]
     verified: bool = False
+    round: int = 1
+    split: Literal["dev", "test"] | None = None
 
 
 def _load(path: Path, model):
@@ -57,23 +62,37 @@ def load_risk(path) -> list[RiskItem]:
 
 
 def split_of(item: QAItem | RiskItem) -> Literal["dev", "test"]:
+    if item.split is not None:
+        return item.split
     if item.source == "seed":
         return "dev"
     h = int(hashlib.sha256(item.group.encode()).hexdigest(), 16)
     return "test" if h % 10 < TEST_SHARE else "dev"
 
 
-def select(items: list, split: str, verified_only: bool) -> list:
-    return [i for i in items if split_of(i) == split and (i.verified or not verified_only)]
+def select(items: list, split: str, verified_only: bool, round_: int | None = None) -> list:
+    return [i for i in items if split_of(i) == split and (i.verified or not verified_only)
+            and (round_ is None or i.round == round_)]
+
+
+# Fields that do not change what an item tests (bookkeeping added after the round-1 freeze).
+UNHASHED = {"verified", "type", "round", "split"}
 
 
 def _digest(items: list) -> str:
     """sha256 of the test items' content. `verified` is excluded: marking an item as checked
     does not change it; editing a label does, and then requires a deliberate re-freeze."""
-    rows = sorted((i.model_dump(exclude={"verified"}) for i in items if split_of(i) == "test"),
+    rows = sorted((i.model_dump(exclude=UNHASHED) for i in items if split_of(i) == "test"),
                   key=lambda r: r["id"])
     return hashlib.sha256(json.dumps(rows, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
 
 
 def freeze_hashes(qa: list[QAItem], risk: list[RiskItem]) -> dict[str, str]:
-    return {"qa": _digest(qa), "risk": _digest(risk)}
+    """One fingerprint per round's test split; round 2 appears once it has test items."""
+    out = {"qa": _digest([i for i in qa if i.round == 1]),
+           "risk": _digest([i for i in risk if i.round == 1])}
+    for name, items in (("qa_r2", qa), ("risk_r2", risk)):
+        r2 = [i for i in items if i.round == 2 and split_of(i) == "test"]
+        if r2:
+            out[name] = _digest(r2)
+    return out
