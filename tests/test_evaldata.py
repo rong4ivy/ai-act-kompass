@@ -95,7 +95,7 @@ def test_round_two_is_frozen_separately():
                    evidence=[["art-4-1"]], source="new", split="test", round=2)
     with_r2 = freeze_hashes(qa + [extra], load_risk(RISK))
     assert with_r2["qa"] == base["qa"] and with_r2["risk"] == base["risk"]  # round 1 untouched
-    assert "qa_r2" in with_r2 and "qa_r2" not in base
+    assert with_r2["qa_r2"] != base.get("qa_r2")  # a new round-2 test item changes round 2 only
 
 
 def test_item_types_are_valid():
