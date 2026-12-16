@@ -8,8 +8,9 @@ NOTICE_DE = ("Sie interagieren mit einem KI-System. Die Antworten sind Informati
              "Rechtsberatung. Ihre Fragen werden nicht gespeichert.")
 NOTICE_EN = ("You are interacting with an AI system. Answers are information, not legal advice. "
              "Your questions are not stored.")
-OK_REPLY = {"answer": "Deployers must disclose deep fakes [art-50-4].",
-            "citations": ["art-50-4"], "unsupported": False}
+OK_REPLY = {"claims": [{"text": "Deployers must disclose deep fakes.", "citations": ["art-50-4"],
+                         "quote": "Deployers of an AI system that generates or manipulates image"}],
+             "unsupported": False}
 
 
 def make_client(corpus, ids=("art-50-4",), reply=None):

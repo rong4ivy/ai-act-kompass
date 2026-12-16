@@ -17,7 +17,7 @@ class LLM(Protocol):
 
 
 class MistralLLM:
-    def __init__(self, model: str = "mistral-small-latest", timeout: int = 30, client=None):
+    def __init__(self, model: str = "mistral-small-2603", timeout: int = 30, client=None):
         self.model = model
         self.timeout = timeout
         self._client = client

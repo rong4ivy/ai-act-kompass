@@ -1,4 +1,5 @@
 // Pure helpers (no DOM), unit-tested with `node --test tests/js/`.
+import { STRINGS } from "./i18n.js";
 
 const MARKER = /\[([a-z0-9.\-]+)\]/g;
 
@@ -43,4 +44,9 @@ const AMENDED = {
 /** Badge text for a unit changed by the Digital Omnibus, or null. */
 export function versionNote(unit, lang) {
   return AMENDED[unit.amended]?.[lang] ?? null;
+}
+
+/** Notes shown under an answer, in the answer's language. */
+export function answerNotes(answer, lang) {
+  return answer.partial ? [STRINGS[lang].partialNote] : [];
 }
