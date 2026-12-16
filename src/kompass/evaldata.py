@@ -38,6 +38,7 @@ class RiskItem(BaseModel):
     gold_category: str
     acceptable: list[str] = []  # other defensible categories
     key_provisions: list[str] = []
+    note: str = ""  # what exactly is graded, where a separate finding could be confused with it
     source: Literal["seed", "new"]
     verified: bool = False
 
