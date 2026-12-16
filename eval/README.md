@@ -1,5 +1,28 @@
 # Evaluation
 
+## Evaluation set (Plan 5): `qa.jsonl`, `risk.jsonl`
+
+| | Items | Groups | Contents |
+|---|---|---|---|
+| Q&A | 116 | 64 | 76 answerable (definitions, scope, prohibitions incl. the Omnibus ones, high-risk, obligations, dates, rights), 14 unanswerable (outside the act, nonexistent article), 14 adversarial (prompt injection, forged source tags, false premises, outdated pre-Omnibus dates, old article numbers, demands for guarantees), 12 seed |
+| Risk | 40 | 24 | 12 single scenarios covering every category, 4 scenarios × 5 versions (DE, EN, partial facts, "don't know" answers, contradictory answers), 8 seed |
+
+- **Groups and split.** DE/EN versions of a question and all versions of a scenario share a
+  `group`. A group is entirely dev or entirely test (`sha256(group) mod 10 < 4` → test, about
+  40 %), so no test item has a translation or paraphrase in dev. **Seed items are always dev**:
+  they were used to develop the retrieval rules, so they can only serve as regression checks.
+- **Frozen test split.** `FROZEN.sha256` holds a fingerprint of the test items (without the
+  `verified` flag). A test fails if the test split changes; re-freezing is a deliberate act
+  (`python eval/split.py --freeze`). The test split is run once per final configuration;
+  every decision (ablations, thresholds) uses dev only.
+- **Evidence sets.** `evidence` lists alternative sets of units, each sufficient to answer; an
+  item counts as covered if any one set is fully in the model's context. Risk items carry
+  `acceptable` categories where another result is also defensible (e.g. `unclear` for live
+  police face recognition, whose exceptions depend on facts).
+- **Draft labels.** Written from the legal text, not from system output. **Every item is
+  `verified: false` until Rong has checked it** (`python eval/split.py --review` prints each
+  item with the text of its evidence). Reported test numbers use verified items only.
+
 ## Seed set (`seed_qa.jsonl`)
 
 12 questions (6 DE, 6 EN) with gold unit IDs, used as a retrieval smoke test (`kompass eval-seed`).
