@@ -382,6 +382,7 @@ function renderReport(r) {
   banner.append(el("span", "banner-kicker", t("resultFor")), el("strong", null, m.category.label));
   card.append(banner);
   if (m.incompleteNote) card.append(el("p", "message warn", m.incompleteNote));
+  card.append(el("p", "muted small", t("riskUncertainty")));
 
   card.append(el("h3", "sources-title", t("reportSteps")));
   const steps = el("ol", "steps");

@@ -252,6 +252,7 @@ def serve(
 
     retriever, corpus = _load(rerank)
     app_ = api.create_app(retriever, corpus, _llm(), limits=Limits.from_env())
+    # One process only: rate limits and the spend counter live in memory (tests/test_limits.py).
     uvicorn.run(app_, host=host, port=port, access_log=False,
                 proxy_headers=False)  # client IPs are handled by kompass.limits.client_ip
 

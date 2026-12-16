@@ -187,3 +187,17 @@ def test_rate_limiter_forgets_addresses_after_the_day():
     now[0] += 86_400
     r.hit("5.6.7.8")
     assert "1.2.3.4" not in r._day and "1.2.3.4" not in r._minute
+
+
+def test_serve_runs_a_single_process(monkeypatch):
+    """Rate limits and the spend counter live in memory: several workers would multiply them."""
+    from typer.testing import CliRunner
+
+    from kompass import cli
+
+    seen = {}
+    monkeypatch.setattr(cli, "_load", lambda rerank: (FakeRetriever([]), None))
+    monkeypatch.setattr(cli, "_llm", lambda: FakeLLM({}))
+    monkeypatch.setattr("uvicorn.run", lambda app, **kw: seen.update(kw))
+    CliRunner().invoke(cli.app, ["serve"])
+    assert seen and seen.get("workers", 1) == 1
