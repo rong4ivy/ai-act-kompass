@@ -132,6 +132,7 @@ def test_other_questions_get_no_date_provisions():
     ("Gilt die Pflicht schon jetzt?", True),
     ("Is a chatbot high-risk?", False),
     ("Was ist ein KI-System?", False),
+    ("How do providers ensure effective human oversight?", False),  # "effective" is not a date
 ])
 def test_date_query_covers_common_phrasings(q, hit):
     from kompass.retrieve import DATE_QUERY
